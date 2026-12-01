@@ -88,14 +88,25 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 
 .spec{background:var(--surface);border:1px solid var(--rule);border-radius:4px;padding:16px;display:grid;gap:18px;min-width:0}
 .spec h2{margin:0 0 8px;font-size:11px;font-weight:600;letter-spacing:0.08em;color:var(--muted)}
-.spec.more{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));grid-auto-flow:row dense;gap:22px 26px;align-items:start}
-@media (min-width:1000px){.spec.more .wide{grid-column:span 2;display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);column-gap:28px;align-content:start}
-  .spec.more .wide > *{grid-column:2}
-  .spec.more .wide > h2{grid-column:1/-1}
-  .spec.more .wide > .mech,.spec.more .wide > .detail{grid-column:1;grid-row:2/span 40}}
-.spec.more .wide .mech svg,.spec.more .wide .detail svg{max-width:400px;width:100%;height:auto;display:block}
-.spec.more > div{min-width:0}
-.spec.more .foot{grid-column:1/-1;border-top:1px solid var(--rule);padding-top:12px;display:grid;gap:8px}
+.spec.more{display:block;padding:8px 24px 18px}
+.spec.more .row{display:grid;grid-template-columns:200px minmax(0,1fr);column-gap:36px;padding:22px 0;border-bottom:1px solid var(--rule)}
+.spec.more .row > *{grid-column:2;max-width:680px;min-width:0}
+.spec.more .row > h2{grid-column:1;grid-row:1/span 30;margin:0;font-size:14px;font-weight:600;letter-spacing:0;color:var(--ink);line-height:1.45}
+.spec.more .row > p.note:first-of-type{order:1;margin:0 0 14px;font-size:14px;line-height:1.7;color:var(--ink)}
+.spec.more .row > svg,.spec.more .row > .mech,.spec.more .row > .detail,.spec.more .row > .key{order:2}
+.spec.more .row > dl{order:3}
+.spec.more .row > p.note:not(:first-of-type){order:4;margin:12px 0 0;font-size:13.5px;line-height:1.7;color:var(--muted)}
+.spec.more .row svg{display:block;width:100%;max-width:440px;height:auto;margin:0 0 14px}
+.spec.more .row .detail{display:grid;gap:4px}
+.spec.more .row.cov > svg{max-width:300px}
+.spec.more .row dl{grid-template-columns:150px minmax(0,1fr);gap:0;margin:4px 0 0;border-top:1px solid var(--rule)}
+.spec.more .row dl + dl{margin-top:14px}
+.spec.more .row dt,.spec.more .row dd{padding:7px 0;border-bottom:1px solid color-mix(in srgb,var(--rule) 60%,transparent);font-size:13px}
+.spec.more .row dd{text-align:left}
+.spec.more .row .key{margin:0 0 10px}
+.spec.more .foot{padding-top:18px;display:grid;gap:10px;max-width:880px}
+.spec.more .foot .src{font-size:12.5px}
+@media (max-width:720px){.spec.more{padding:4px 16px 14px}.spec.more .row{grid-template-columns:minmax(0,1fr)}.spec.more .row > h2{grid-row:auto;margin-bottom:12px}.spec.more .row > *{grid-column:1}.spec.more .row dl{grid-template-columns:120px minmax(0,1fr)}}
 .spec .open-q summary{cursor:pointer;list-style:none}
 .spec .open-q summary::-webkit-details-marker{display:none}
 .spec .open-q summary h2{display:inline;margin:0}
@@ -301,169 +312,164 @@ ul.unc{margin:0;padding-left:16px;display:grid;gap:6px;font-size:12.5px;color:va
     </aside>
   </div>
   <section class="spec more" aria-label="세부 치수와 장치">
-      <div>
-        <h2>미디어 스크린 · 막힌 면</h2>
-        <dl>
-          <dt>면 크기</dt><dd>450 × 1,500 × 4면</dd>
-          <dt>화면</dt><dd>410 × 1,460<span class="tag">가정</span></dd>
-          <dt>숫자</dt><dd>그 면에 남은 가구 0 – 20</dd>
-          <dt>메쉬</dt><dd>그 면에서 빠진 비율</dd>
-        </dl>
-        <p class="note" style="margin-top:8px">각 스크린은 <b>같은 면에 열린 셀 20칸</b>만 셉니다. 큰 숫자는 그 면에 남은 가구 수이고, 가구가 하나 빠질 때마다 삼각 메쉬가 한 줄(점 4개)씩 차오릅니다. 네 면의 숫자를 더하면 타워 전체 잔량입니다.</p>
-      </div>
-
-      <div class="cov">
-        <h2>커버 반경 · 삼각 메쉬</h2>
-        <svg id="covSvg" viewBox="0 0 220 220" role="img" aria-label="가구타워를 중심으로 간격 5.6m 삼각 메쉬에 27개 그룹을 놓은 배치와 커버 반경 15.9m"></svg>
-        <dl style="margin-top:8px">
-          <dt>그룹</dt><dd>의자 2 + 테이블 1</dd>
-          <dt>그룹 점유</dt><dd>1.5 × 0.6 · 반경 1.0<span class="u">m</span></dd>
-          <dt>그룹 수</dt><dd>27 (26세트 + 의자 2)</dd>
-          <dt>그룹 안 거리</dt><dd>1.0 · 개인 거리</dd>
-          <dt>그룹 사이 틈</dt><dd>3.6 · 사회적 거리 끝</dd>
-          <dt>노드 간격 s</dt><dd>5.6</dd>
-          <dt>커버 반경</dt><dd>15.9<span class="u">m</span><span class="tag">계산</span></dd>
-          <dt>밀집 시 (틈 2.1)</dt><dd>s 4.1 · 반경 11.9</dd>
-        </dl>
-        <p class="note" style="margin-top:8px">노드는 타워에서 가까운 순서로 채웁니다. 27번째 노드가 √7·s = 14.9m에 놓이고, 그룹 반경 1.0을 더해 15.9m가 됩니다.</p>
-      </div>
-
-      <div class="wide">
-        <h2>구동부 · 손으로 돌리는 받침</h2>
-        <div class="mech"><svg viewBox="0 0 300 322" role="img" aria-label="하부 반단면. 땅에 박은 그라운드 스크루 위 베이스 플레이트와 고정 드럼, 중앙 고정축, 축 플랜지 위 선회 베어링, 회전 데크와 스커트, 회전 댐퍼, 디텐트 롤러, 드럼 외벽의 링 조명"><rect class="gr" x="6" y="175.0" width="158" height="126.9"/><line class="gl" x1="6" y1="175.0" x2="164" y2="175.0"/><rect class="st" x="59.6" y="175.0" width="29.2" height="126.9"/><line class="fl" x1="50.8" y1="221.2" x2="97.7" y2="228.8"/><line class="fl" x1="50.8" y1="251.9" x2="97.7" y2="259.6"/><line class="fl" x1="50.8" y1="282.7" x2="97.7" y2="290.4"/><path class="brk" d="M54.6 301.9 l8 -4 l6 6 l8 -4 l8 4"/><rect class="st" x="20.0" y="166.5" width="111.5" height="4.6"/><rect class="dr" x="128.5" y="98.1" width="6.9" height="76.9"/><rect class="led" x="135.4" y="132.7" width="2.3" height="7.7"/><line class="ray" x1="137.7" y1="138.5" x2="152.7" y2="175.0"/><line class="ray" x1="137.7" y1="138.5" x2="162.3" y2="175.0"/><line class="ray" x1="137.7" y1="138.5" x2="171.9" y2="175.0"/><rect class="st" x="20.0" y="9.6" width="21.9" height="156.9"/><rect class="st" x="41.9" y="105.0" width="47.3" height="4.6"/><rect class="st" x="58.5" y="87.7" width="15.4" height="17.3"/><rect class="rot" x="73.8" y="87.7" width="15.4" height="17.3"/><line class="tooth" x1="89.2" y1="103.5" x2="91.5" y2="103.5"/><line class="tooth" x1="89.2" y1="100.4" x2="91.5" y2="100.4"/><line class="tooth" x1="89.2" y1="97.3" x2="91.5" y2="97.3"/><line class="tooth" x1="89.2" y1="94.2" x2="91.5" y2="94.2"/><line class="tooth" x1="89.2" y1="91.2" x2="91.5" y2="91.2"/><rect class="dp" x="95.0" y="98.1" width="15.4" height="23.1"/><rect class="st" x="92.3" y="89.6" width="20.8" height="8.5"/><rect class="st" x="110.4" y="113.5" width="18.1" height="3.8"/><rect class="rot" x="73.8" y="83.8" width="71.2" height="3.8"/><circle class="dp" cx="131.9" cy="91.2" r="3.4"/><path class="sp" d="M131.9 92.7 l-2 3 l4 3 l-4 3 l4 3 l-2 3"/><rect class="rw" x="145.8" y="59.6" width="6.9" height="65.4"/><rect class="rw" x="48.8" y="59.6" width="103.8" height="6.9"/><rect class="rot" x="73.8" y="66.5" width="3.8" height="17.3"/><rect class="rot" x="139.2" y="66.5" width="6.5" height="17.3"/><rect class="rw" x="48.8" y="9.6" width="6.9" height="50.0"/><rect class="rw" x="55.8" y="52.7" width="101.5" height="6.9"/><rect class="rw" x="157.3" y="9.6" width="6.9" height="50.0"/><circle class="sk" cx="106.5" cy="31.2" r="21.5"/><line class="cl" x1="20" y1="8" x2="20" y2="301.9"/><line class="dm" x1="135.4" y1="113.5" x2="145.8" y2="113.5"/><line class="dm" x1="158.5" y1="125.0" x2="158.5" y2="175.0"/><text class="dt" x="161.5" y="151.9">130</text><text class="dt" x="133.8" y="107.3" text-anchor="end">27</text><path class="ld" d="M35.4 21.2 L168 19 H172"/><text x="175" y="22">중앙축 Ø114.3 · 고정</text><path class="ld" d="M135.4 31.2 L168 41 H172"/><text x="175" y="44">몸체 첫 단 · 묶음</text><path class="ld" d="M146.9 63.1 L168 59 H172"/><text x="175" y="62">받침 상판 · 회전</text><path class="ld" d="M152.7 98.1 L168 77 H172"/><text x="175" y="80">회전 스커트 690□</text><path class="ld" d="M135.4 85.8 L168 94 H172"/><text x="175" y="97">회전 데크 강판 10</text><path class="ld" d="M85.4 96.2 L168 111 H172"/><text x="175" y="114">선회 베어링 Ø360 외치</text><path class="ld" d="M133.1 91.2 L168 128 H172"/><text x="175" y="131">디텐트 롤러 · 90°</text><path class="ld" d="M108.5 111.5 L168 145 H172"/><text x="175" y="148">회전 댐퍼 + 피니언</text><path class="ld" d="M137.7 136.5 L168 162 H172"/><text x="175" y="165">링 조명 · 고정</text><path class="ld" d="M131.9 151.9 L168 179 H172"/><text x="175" y="182">고정 드럼 Ø600</text><path class="ld" d="M96.9 168.8 L168 196 H172"/><text x="175" y="199">베이스 플레이트</text><path class="ld" d="M88.8 232.7 L168 213 H172"/><text x="175" y="216">그라운드 스크루 ×4</text><text class="k" x="6" y="315.9">C 하부 반단면 · 1:26</text></svg></div>
-        <div class="key"><span><i style="background:#8d969a"></i>고정 (땅에 붙음)</span><span><i style="background:var(--accent);opacity:.6"></i>회전 (몸체와 함께 돎)</span></div>
-        <p class="note" style="margin-top:8px">수동 회전문과 같은 구성입니다. <b>땅에 고정한 중앙축</b> 둘레를 몸체가 돌고, 아래에서 선회 베어링이 무게를, 위에서 플랜지 베어링이 흔들림을 받습니다. 속도는 회전 댐퍼가, 멈출 자리는 디텐트가 정합니다.</p>
-        <dl style="margin-top:10px">
-          <dt>회전부 무게</dt><dd>약 350 · 빈 상태 280<span class="u">kg</span><span class="tag">추정</span></dd>
-          <dt>관성 모멘트</dt><dd>약 33<span class="u">kg·m²</span></dd>
-          <dt>밀기 시작 힘</dt><dd>약 19 N · 모서리 0.4m</dd>
-          <dt>최고 속도</dt><dd>30°/s · 5 rpm · 0.28 m/s</dd>
-          <dt>손 놓은 뒤</dt><dd>최대 약 65° 더 돌고 정지</dd>
-          <dt>정지 위치</dt><dd>90°마다 (디텐트)</dd>
-          <dt>스커트–드럼 틈</dt><dd>27 · 손가락 ≥ 25</dd>
-          <dt>스커트 아래 여유</dt><dd>130 · 발 ≥ 120</dd>
-        </dl>
-        <dl style="margin-top:12px">
-          <dt>중앙축</dt><dd>강관 Ø114.3 × 6 · 고정</dd>
-          <dt>하부 베어링</dt><dd>선회 베어링 외치형 Ø360</dd>
-          <dt>상부 베어링</dt><dd>축 끝 Ø50 · 플랜지 베어링</dd>
-          <dt>속도 제어</dt><dd>점성 회전 댐퍼 · 기어비 10</dd>
-          <dt>댐핑 계수</dt><dd>약 15 N·m·s/rad</dd>
-          <dt>디텐트</dt><dd>스프링 롤러 · 유지 약 6 N·m</dd>
-          <dt>잠금</dt><dd>스커트 측면 열쇠 핀 → 드럼</dd>
-          <dt>전원·신호</dt><dd>축 안 배선 → 상부 슬립링</dd>
-          <dt>기초</dt><dd>그라운드 스크루 Ø76 × 4<span class="tag">가정</span></dd>
-        </dl>
-        <p class="note" style="margin-top:8px">바람이 초속 13m 정도면 바람개비 모양 때문에 약 5 N·m의 회전력이 생겨 디텐트(6 N·m)가 겨우 버팁니다. 그 이상이면 잠금 핀을 꽂아 둡니다. 초속 25m에서는 넘어뜨리려는 힘(약 0.94 kN·m)이 빈 타워의 자중 저항(약 0.95 kN·m)과 비슷해, 콘크리트 대신 뽑아 쓸 수 있는 그라운드 스크루로 땅에 묶습니다.</p>
-      </div>
-
-      <div>
-        <h2>받침 · 캡</h2>
-        <dl>
-          <dt>고정 드럼</dt><dd>Ø600 × 200</dd>
-          <dt>회전 스커트</dt><dd>690 × 690 · 130 → 300</dd>
-          <dt>캡</dt><dd>25 · 사방 5 내밂</dd>
-          <dt>상부 축받이</dt><dd>샤프트 안 1,700 → 1,780</dd>
-        </dl>
-      </div>
-
-      <div>
-        <h2>수납 가구 (원통 묶음)</h2>
-        <dl>
-          <dt>의자 묶음</dt><dd>Ø112 × 355</dd>
-          <dt>의자 펼침</dt><dd>520 × 500 · 좌고 350</dd>
-          <dt>테이블 묶음</dt><dd>Ø108 × 410</dd>
-          <dt>테이블 펼침</dt><dd>600 × 400 · H 390</dd>
-          <dt>그라운드 시트</dt><dd>380 × 320</dd>
-          <dt>구성비</dt><dd>의자 54 : 테이블 26<span class="tag">가정</span></dd>
-        </dl>
-      </div>
-
-      <div class="wide">
-        <h2>조명 레이어 · 센서 없음</h2>
-        <p class="note">선반판 18 안에 도광판을 끼우고, 가구가 놓이는 자리만 상판을 슬롯으로 따냅니다. 묶음이 슬롯을 덮고 있으면 빛이 갇히고, 빼는 만큼 슬롯이 드러나 셀 안이 밝아집니다. <b>빛나는 칸의 수 = 사용 중인 가구 수</b>.</p>
-        <div class="detail" style="margin-top:10px">
-          <svg viewBox="0 0 300 214" role="img" aria-label="셀 횡단면: 선반판은 상판 6, 도광판 6, 하판 6으로 구성되고, 상판 가운데 폭 20 슬롯을 지름 112 묶음이 덮는다">
-            <rect class="w" x="20" y="20" width="159" height="18"/>
-            <rect class="w" x="20" y="38" width="18" height="132"/>
-            <rect class="w" x="161" y="38" width="18" height="132"/>
-            <rect class="w" x="20" y="170" width="69.5" height="6"/>
-            <rect class="w" x="109.5" y="170" width="69.5" height="6"/>
-            <rect class="slot" x="89.5" y="170" width="20" height="6"/>
-            <rect class="lgp" x="20" y="176" width="159" height="6"/>
-            <rect class="w" x="20" y="182" width="159" height="6"/>
-            <circle class="sack" cx="99.5" cy="114" r="56"/>
-            <text class="in" x="99.5" y="117" text-anchor="middle">Ø112</text>
-            <line class="dl" x1="38" y1="200" x2="161" y2="200"/>
-            <line class="dl" x1="38" y1="196" x2="38" y2="204"/><line class="dl" x1="161" y1="196" x2="161" y2="204"/>
-            <text class="dt" x="99.5" y="212" text-anchor="middle">순개구 123</text>
-            <path class="ld" d="M105 173 L198 150 H204"/><text x="207" y="153">슬롯 20 (확산판)</text>
-            <path class="ld" d="M176 173 L198 168 H204"/><text x="207" y="171">상판 6</text>
-            <path class="ld" d="M176 179 L198 184 H204"/><text x="207" y="187">도광판 6</text>
-            <path class="ld" d="M176 185 L198 200 H204"/><text x="207" y="203">하판 6</text>
-            <text class="k" x="200" y="34">A 횡단면</text>
-            <text x="200" y="48">정면에서 본 셀</text>
-            <text x="200" y="104">한쪽 여유</text>
-            <text x="200" y="116">5.5mm</text>
-          </svg>
-          <svg viewBox="0 0 300 250" role="img" aria-label="셀 종단면 두 상태: 넣었을 때 묶음이 뒤벽까지 들어가 길이 340 슬롯을 덮고, 빼는 중에는 뺀 길이만큼 슬롯이 드러나 빛이 셀 안으로 퍼진다" style="margin-top:6px">
-            <defs>
-              <linearGradient id="gl" x1="0" y1="1" x2="0" y2="0">
-                <stop offset="0" style="stop-color:var(--accent);stop-opacity:.6"/>
-                <stop offset="1" style="stop-color:var(--accent);stop-opacity:0"/>
-              </linearGradient>
-            </defs>
-            <text class="k" x="270" y="12" text-anchor="end">B 종단면</text>
-            <text x="20" y="16">① 넣음 — 슬롯이 가려짐</text>
-            <rect class="w" x="20" y="22" width="250" height="9"/>
-            <rect class="w" x="260" y="31" width="10" height="66"/>
-            <rect class="w" x="20" y="97" width="240" height="3"/>
-            <rect class="slot" x="90" y="97" width="170" height="3"/>
-            <rect class="lgp" x="20" y="100" width="240" height="3"/>
-            <rect class="led" x="255" y="100" width="5" height="3"/>
-            <rect class="w" x="20" y="103" width="250" height="3"/>
-            <rect class="sack" x="82" y="41" width="177" height="56" rx="4"/>
-            <text class="in" x="170" y="72" text-anchor="middle">의자 355</text>
-            <text x="20" y="118">앞(개구부)</text><text x="270" y="118" text-anchor="end">뒤벽 = 스토퍼 · LED</text>
-            <text x="20" y="136">② 빼는 중 — 뺀 만큼 드러남</text>
-            <rect class="w" x="20" y="142" width="250" height="9"/>
-            <rect class="w" x="260" y="151" width="10" height="66"/>
-            <rect x="196" y="151" width="64" height="66" fill="url(#gl)"/>
-            <rect class="w" x="20" y="217" width="240" height="3"/>
-            <rect class="slot" x="90" y="217" width="170" height="3"/>
-            <rect class="lgp" x="20" y="220" width="240" height="3"/>
-            <rect class="led" x="255" y="220" width="5" height="3"/>
-            <rect class="w" x="20" y="223" width="250" height="3"/>
-            <rect class="sack" x="19" y="161" width="177" height="56" rx="4"/>
-            <text class="in" x="107" y="192" text-anchor="middle">의자 355</text>
-            <line class="dl" x1="196" y1="233" x2="260" y2="233"/>
-            <line class="dl" x1="196" y1="229" x2="196" y2="237"/><line class="dl" x1="260" y1="229" x2="260" y2="237"/>
-            <text class="dt" x="228" y="246" text-anchor="middle">뺀 길이 = 드러난 슬롯</text>
-          </svg>
-          <dl style="margin-top:8px">
-            <dt>선반판</dt><dd>상판 6 / 도광판 6 / 하판 6</dd>
-            <dt>슬롯</dt><dd>폭 20 × 길이 340</dd>
-            <dt>광원</dt><dd>도광판 뒤 끝 LED 띠</dd>
-            <dt>색온도</dt><dd>3,800–4,000K</dd>
-            <dt>가림 조건</dt><dd>묶음 길이 ≥ 340<span class="tag">규칙</span></dd>
-          </dl>
-        </div>
-      </div>
-      <div class="foot">
-      <details class="open-q">
-        <summary><h2>미결 · 불확실</h2></summary>
-        <ul class="unc">
-          <li>2열로 줄이면서 평면이 900에서 750으로 줄었습니다. 900을 유지하려면 모듈마다 폭 150의 빈 칸이 남습니다.</li>
-          <li>스크린을 측판 두께 18 안에 넣는다고 가정했습니다. 옥외 LED 모듈은 보통 이보다 두꺼워, 그대로 넣으면 바깥 열 순폭이 Ø112 아래로 줄어듭니다.</li>
-          <li>커버 반경은 경사 0%의 평지 기준입니다. 실제 범위는 경사 10% 미만 구역과 겹치는 부분입니다.</li>
-          <li>고정 높이 1.8m와 ‘b → d로 갈수록 높이 증가’ 규칙의 관계는 미정입니다.</li>
-          <li>방위(N·E·S·W)는 회전각 0°일 때의 모델 기준입니다. 타워가 돌기 때문에 셀 면의 방위는 고정되지 않습니다.</li>
-          <li>무게·관성·바람 값은 판재 밀도 650, 스크린 12kg/장을 넣은 개략 계산입니다. 베어링, 댐퍼, 그라운드 스크루 규격은 구조·기계 검토로 확정해야 합니다.</li>
-          <li>회전 중에 덜 빠진 묶음이 셀 밖으로 나와 있으면 회전 반경(537) 밖으로 튀어나옵니다. 정지 장치나 회전 속도 제한이 필요할 수 있습니다.</li>
-        </ul>
-      </details>
-      <p class="src">기준: 「Prototype 파빌리온 가구타워」 대화의 치수에 2026-11-27 수정(셀 2열, 미디어 스크린)을 반영했습니다. 원점 = 타워 중심 지면. 거리 기준: E. T. Hall, <i>The Hidden Dimension</i> (1966).</p>
-      </div>
+<div class="row">
+<h2>수납 가구 (원통 묶음)</h2>
+<dl>
+<dt>의자 묶음</dt><dd>Ø112 × 355</dd>
+<dt>의자 펼침</dt><dd>520 × 500 · 좌고 350</dd>
+<dt>테이블 묶음</dt><dd>Ø108 × 410</dd>
+<dt>테이블 펼침</dt><dd>600 × 400 · H 390</dd>
+<dt>그라운드 시트</dt><dd>380 × 320</dd>
+<dt>구성비</dt><dd>의자 54 : 테이블 26<span class="tag">가정</span></dd>
+</dl>
+</div>
+<div class="row">
+<h2>미디어 스크린 · 막힌 면</h2>
+<dl>
+<dt>면 크기</dt><dd>450 × 1,500 × 4면</dd>
+<dt>화면</dt><dd>410 × 1,460<span class="tag">가정</span></dd>
+<dt>숫자</dt><dd>그 면에 남은 가구 0 – 20</dd>
+<dt>메쉬</dt><dd>그 면에서 빠진 비율</dd>
+</dl>
+<p class="note" style="margin-top:8px">각 스크린은 <b>같은 면에 열린 셀 20칸</b>만 셉니다. 큰 숫자는 그 면에 남은 가구 수이고, 가구가 하나 빠질 때마다 삼각 메쉬가 한 줄(점 4개)씩 차오릅니다. 네 면의 숫자를 더하면 타워 전체 잔량입니다.</p>
+</div>
+<div class="row">
+<h2>조명 레이어 · 센서 없음</h2>
+<p class="note">선반판 18 안에 도광판을 끼우고, 가구가 놓이는 자리만 상판을 슬롯으로 따냅니다. 묶음이 슬롯을 덮고 있으면 빛이 갇히고, 빼는 만큼 슬롯이 드러나 셀 안이 밝아집니다. <b>빛나는 칸의 수 = 사용 중인 가구 수</b>.</p>
+<div class="detail" style="margin-top:10px">
+<svg aria-label="셀 횡단면: 선반판은 상판 6, 도광판 6, 하판 6으로 구성되고, 상판 가운데 폭 20 슬롯을 지름 112 묶음이 덮는다" role="img" viewbox="0 0 300 214">
+<rect class="w" height="18" width="159" x="20" y="20"></rect>
+<rect class="w" height="132" width="18" x="20" y="38"></rect>
+<rect class="w" height="132" width="18" x="161" y="38"></rect>
+<rect class="w" height="6" width="69.5" x="20" y="170"></rect>
+<rect class="w" height="6" width="69.5" x="109.5" y="170"></rect>
+<rect class="slot" height="6" width="20" x="89.5" y="170"></rect>
+<rect class="lgp" height="6" width="159" x="20" y="176"></rect>
+<rect class="w" height="6" width="159" x="20" y="182"></rect>
+<circle class="sack" cx="99.5" cy="114" r="56"></circle>
+<text class="in" text-anchor="middle" x="99.5" y="117">Ø112</text>
+<line class="dl" x1="38" x2="161" y1="200" y2="200"></line>
+<line class="dl" x1="38" x2="38" y1="196" y2="204"></line><line class="dl" x1="161" x2="161" y1="196" y2="204"></line>
+<text class="dt" text-anchor="middle" x="99.5" y="212">순개구 123</text>
+<path class="ld" d="M105 173 L198 150 H204"></path><text x="207" y="153">슬롯 20 (확산판)</text>
+<path class="ld" d="M176 173 L198 168 H204"></path><text x="207" y="171">상판 6</text>
+<path class="ld" d="M176 179 L198 184 H204"></path><text x="207" y="187">도광판 6</text>
+<path class="ld" d="M176 185 L198 200 H204"></path><text x="207" y="203">하판 6</text>
+<text class="k" x="200" y="34">A 횡단면</text>
+<text x="200" y="48">정면에서 본 셀</text>
+<text x="200" y="104">한쪽 여유</text>
+<text x="200" y="116">5.5mm</text>
+</svg>
+<svg aria-label="셀 종단면 두 상태: 넣었을 때 묶음이 뒤벽까지 들어가 길이 340 슬롯을 덮고, 빼는 중에는 뺀 길이만큼 슬롯이 드러나 빛이 셀 안으로 퍼진다" role="img" style="margin-top:6px" viewbox="0 0 300 250">
+<defs>
+<lineargradient id="gl" x1="0" x2="0" y1="1" y2="0">
+<stop offset="0" style="stop-color:var(--accent);stop-opacity:.6"></stop>
+<stop offset="1" style="stop-color:var(--accent);stop-opacity:0"></stop>
+</lineargradient>
+</defs>
+<text class="k" text-anchor="end" x="270" y="12">B 종단면</text>
+<text x="20" y="16">① 넣음 — 슬롯이 가려짐</text>
+<rect class="w" height="9" width="250" x="20" y="22"></rect>
+<rect class="w" height="66" width="10" x="260" y="31"></rect>
+<rect class="w" height="3" width="240" x="20" y="97"></rect>
+<rect class="slot" height="3" width="170" x="90" y="97"></rect>
+<rect class="lgp" height="3" width="240" x="20" y="100"></rect>
+<rect class="led" height="3" width="5" x="255" y="100"></rect>
+<rect class="w" height="3" width="250" x="20" y="103"></rect>
+<rect class="sack" height="56" rx="4" width="177" x="82" y="41"></rect>
+<text class="in" text-anchor="middle" x="170" y="72">의자 355</text>
+<text x="20" y="118">앞(개구부)</text><text text-anchor="end" x="270" y="118">뒤벽 = 스토퍼 · LED</text>
+<text x="20" y="136">② 빼는 중 — 뺀 만큼 드러남</text>
+<rect class="w" height="9" width="250" x="20" y="142"></rect>
+<rect class="w" height="66" width="10" x="260" y="151"></rect>
+<rect fill="url(#gl)" height="66" width="64" x="196" y="151"></rect>
+<rect class="w" height="3" width="240" x="20" y="217"></rect>
+<rect class="slot" height="3" width="170" x="90" y="217"></rect>
+<rect class="lgp" height="3" width="240" x="20" y="220"></rect>
+<rect class="led" height="3" width="5" x="255" y="220"></rect>
+<rect class="w" height="3" width="250" x="20" y="223"></rect>
+<rect class="sack" height="56" rx="4" width="177" x="19" y="161"></rect>
+<text class="in" text-anchor="middle" x="107" y="192">의자 355</text>
+<line class="dl" x1="196" x2="260" y1="233" y2="233"></line>
+<line class="dl" x1="196" x2="196" y1="229" y2="237"></line><line class="dl" x1="260" x2="260" y1="229" y2="237"></line>
+<text class="dt" text-anchor="middle" x="228" y="246">뺀 길이 = 드러난 슬롯</text>
+</svg>
+<dl style="margin-top:8px">
+<dt>선반판</dt><dd>상판 6 / 도광판 6 / 하판 6</dd>
+<dt>슬롯</dt><dd>폭 20 × 길이 340</dd>
+<dt>광원</dt><dd>도광판 뒤 끝 LED 띠</dd>
+<dt>색온도</dt><dd>3,800–4,000K</dd>
+<dt>가림 조건</dt><dd>묶음 길이 ≥ 340<span class="tag">규칙</span></dd>
+</dl>
+</div>
+</div>
+<div class="cov row">
+<h2>커버 반경 · 삼각 메쉬</h2>
+<svg aria-label="가구타워를 중심으로 간격 5.6m 삼각 메쉬에 27개 그룹을 놓은 배치와 커버 반경 15.9m" id="covSvg" role="img" viewbox="0 0 220 220"></svg>
+<dl style="margin-top:8px">
+<dt>그룹</dt><dd>의자 2 + 테이블 1</dd>
+<dt>그룹 점유</dt><dd>1.5 × 0.6 · 반경 1.0<span class="u">m</span></dd>
+<dt>그룹 수</dt><dd>27 (26세트 + 의자 2)</dd>
+<dt>그룹 안 거리</dt><dd>1.0 · 개인 거리</dd>
+<dt>그룹 사이 틈</dt><dd>3.6 · 사회적 거리 끝</dd>
+<dt>노드 간격 s</dt><dd>5.6</dd>
+<dt>커버 반경</dt><dd>15.9<span class="u">m</span><span class="tag">계산</span></dd>
+<dt>밀집 시 (틈 2.1)</dt><dd>s 4.1 · 반경 11.9</dd>
+</dl>
+<p class="note" style="margin-top:8px">노드는 타워에서 가까운 순서로 채웁니다. 27번째 노드가 √7·s = 14.9m에 놓이고, 그룹 반경 1.0을 더해 15.9m가 됩니다.</p>
+</div>
+<div class="row">
+<h2>구동부 · 손으로 돌리는 받침</h2>
+<div class="mech"><svg aria-label="하부 반단면. 땅에 박은 그라운드 스크루 위 베이스 플레이트와 고정 드럼, 중앙 고정축, 축 플랜지 위 선회 베어링, 회전 데크와 스커트, 회전 댐퍼, 디텐트 롤러, 드럼 외벽의 링 조명" role="img" viewbox="0 0 300 322"><rect class="gr" height="126.9" width="158" x="6" y="175.0"></rect><line class="gl" x1="6" x2="164" y1="175.0" y2="175.0"></line><rect class="st" height="126.9" width="29.2" x="59.6" y="175.0"></rect><line class="fl" x1="50.8" x2="97.7" y1="221.2" y2="228.8"></line><line class="fl" x1="50.8" x2="97.7" y1="251.9" y2="259.6"></line><line class="fl" x1="50.8" x2="97.7" y1="282.7" y2="290.4"></line><path class="brk" d="M54.6 301.9 l8 -4 l6 6 l8 -4 l8 4"></path><rect class="st" height="4.6" width="111.5" x="20.0" y="166.5"></rect><rect class="dr" height="76.9" width="6.9" x="128.5" y="98.1"></rect><rect class="led" height="7.7" width="2.3" x="135.4" y="132.7"></rect><line class="ray" x1="137.7" x2="152.7" y1="138.5" y2="175.0"></line><line class="ray" x1="137.7" x2="162.3" y1="138.5" y2="175.0"></line><line class="ray" x1="137.7" x2="171.9" y1="138.5" y2="175.0"></line><rect class="st" height="156.9" width="21.9" x="20.0" y="9.6"></rect><rect class="st" height="4.6" width="47.3" x="41.9" y="105.0"></rect><rect class="st" height="17.3" width="15.4" x="58.5" y="87.7"></rect><rect class="rot" height="17.3" width="15.4" x="73.8" y="87.7"></rect><line class="tooth" x1="89.2" x2="91.5" y1="103.5" y2="103.5"></line><line class="tooth" x1="89.2" x2="91.5" y1="100.4" y2="100.4"></line><line class="tooth" x1="89.2" x2="91.5" y1="97.3" y2="97.3"></line><line class="tooth" x1="89.2" x2="91.5" y1="94.2" y2="94.2"></line><line class="tooth" x1="89.2" x2="91.5" y1="91.2" y2="91.2"></line><rect class="dp" height="23.1" width="15.4" x="95.0" y="98.1"></rect><rect class="st" height="8.5" width="20.8" x="92.3" y="89.6"></rect><rect class="st" height="3.8" width="18.1" x="110.4" y="113.5"></rect><rect class="rot" height="3.8" width="71.2" x="73.8" y="83.8"></rect><circle class="dp" cx="131.9" cy="91.2" r="3.4"></circle><path class="sp" d="M131.9 92.7 l-2 3 l4 3 l-4 3 l4 3 l-2 3"></path><rect class="rw" height="65.4" width="6.9" x="145.8" y="59.6"></rect><rect class="rw" height="6.9" width="103.8" x="48.8" y="59.6"></rect><rect class="rot" height="17.3" width="3.8" x="73.8" y="66.5"></rect><rect class="rot" height="17.3" width="6.5" x="139.2" y="66.5"></rect><rect class="rw" height="50.0" width="6.9" x="48.8" y="9.6"></rect><rect class="rw" height="6.9" width="101.5" x="55.8" y="52.7"></rect><rect class="rw" height="50.0" width="6.9" x="157.3" y="9.6"></rect><circle class="sk" cx="106.5" cy="31.2" r="21.5"></circle><line class="cl" x1="20" x2="20" y1="8" y2="301.9"></line><line class="dm" x1="135.4" x2="145.8" y1="113.5" y2="113.5"></line><line class="dm" x1="158.5" x2="158.5" y1="125.0" y2="175.0"></line><text class="dt" x="161.5" y="151.9">130</text><text class="dt" text-anchor="end" x="133.8" y="107.3">27</text><path class="ld" d="M35.4 21.2 L168 19 H172"></path><text x="175" y="22">중앙축 Ø114.3 · 고정</text><path class="ld" d="M135.4 31.2 L168 41 H172"></path><text x="175" y="44">몸체 첫 단 · 묶음</text><path class="ld" d="M146.9 63.1 L168 59 H172"></path><text x="175" y="62">받침 상판 · 회전</text><path class="ld" d="M152.7 98.1 L168 77 H172"></path><text x="175" y="80">회전 스커트 690□</text><path class="ld" d="M135.4 85.8 L168 94 H172"></path><text x="175" y="97">회전 데크 강판 10</text><path class="ld" d="M85.4 96.2 L168 111 H172"></path><text x="175" y="114">선회 베어링 Ø360 외치</text><path class="ld" d="M133.1 91.2 L168 128 H172"></path><text x="175" y="131">디텐트 롤러 · 90°</text><path class="ld" d="M108.5 111.5 L168 145 H172"></path><text x="175" y="148">회전 댐퍼 + 피니언</text><path class="ld" d="M137.7 136.5 L168 162 H172"></path><text x="175" y="165">링 조명 · 고정</text><path class="ld" d="M131.9 151.9 L168 179 H172"></path><text x="175" y="182">고정 드럼 Ø600</text><path class="ld" d="M96.9 168.8 L168 196 H172"></path><text x="175" y="199">베이스 플레이트</text><path class="ld" d="M88.8 232.7 L168 213 H172"></path><text x="175" y="216">그라운드 스크루 ×4</text><text class="k" x="6" y="315.9">C 하부 반단면 · 1:26</text></svg></div>
+<div class="key"><span><i style="background:#8d969a"></i>고정 (땅에 붙음)</span><span><i style="background:var(--accent);opacity:.6"></i>회전 (몸체와 함께 돎)</span></div>
+<p class="note" style="margin-top:8px">수동 회전문과 같은 구성입니다. <b>땅에 고정한 중앙축</b> 둘레를 몸체가 돌고, 아래에서 선회 베어링이 무게를, 위에서 플랜지 베어링이 흔들림을 받습니다. 속도는 회전 댐퍼가, 멈출 자리는 디텐트가 정합니다.</p>
+<dl style="margin-top:10px">
+<dt>회전부 무게</dt><dd>약 350 · 빈 상태 280<span class="u">kg</span><span class="tag">추정</span></dd>
+<dt>관성 모멘트</dt><dd>약 33<span class="u">kg·m²</span></dd>
+<dt>밀기 시작 힘</dt><dd>약 19 N · 모서리 0.4m</dd>
+<dt>최고 속도</dt><dd>30°/s · 5 rpm · 0.28 m/s</dd>
+<dt>손 놓은 뒤</dt><dd>최대 약 65° 더 돌고 정지</dd>
+<dt>정지 위치</dt><dd>90°마다 (디텐트)</dd>
+<dt>스커트–드럼 틈</dt><dd>27 · 손가락 ≥ 25</dd>
+<dt>스커트 아래 여유</dt><dd>130 · 발 ≥ 120</dd>
+</dl>
+<dl style="margin-top:12px">
+<dt>중앙축</dt><dd>강관 Ø114.3 × 6 · 고정</dd>
+<dt>하부 베어링</dt><dd>선회 베어링 외치형 Ø360</dd>
+<dt>상부 베어링</dt><dd>축 끝 Ø50 · 플랜지 베어링</dd>
+<dt>속도 제어</dt><dd>점성 회전 댐퍼 · 기어비 10</dd>
+<dt>댐핑 계수</dt><dd>약 15 N·m·s/rad</dd>
+<dt>디텐트</dt><dd>스프링 롤러 · 유지 약 6 N·m</dd>
+<dt>잠금</dt><dd>스커트 측면 열쇠 핀 → 드럼</dd>
+<dt>전원·신호</dt><dd>축 안 배선 → 상부 슬립링</dd>
+<dt>기초</dt><dd>그라운드 스크루 Ø76 × 4<span class="tag">가정</span></dd>
+</dl>
+<p class="note" style="margin-top:8px">바람이 초속 13m 정도면 바람개비 모양 때문에 약 5 N·m의 회전력이 생겨 디텐트(6 N·m)가 겨우 버팁니다. 그 이상이면 잠금 핀을 꽂아 둡니다. 초속 25m에서는 넘어뜨리려는 힘(약 0.94 kN·m)이 빈 타워의 자중 저항(약 0.95 kN·m)과 비슷해, 콘크리트 대신 뽑아 쓸 수 있는 그라운드 스크루로 땅에 묶습니다.</p>
+</div>
+<div class="row">
+<h2>받침 · 캡</h2>
+<dl>
+<dt>고정 드럼</dt><dd>Ø600 × 200</dd>
+<dt>회전 스커트</dt><dd>690 × 690 · 130 → 300</dd>
+<dt>캡</dt><dd>25 · 사방 5 내밂</dd>
+<dt>상부 축받이</dt><dd>샤프트 안 1,700 → 1,780</dd>
+</dl>
+</div>
+<div class="foot">
+<details class="open-q">
+<summary><h2>미결 · 불확실</h2></summary>
+<ul class="unc">
+<li>2열로 줄이면서 평면이 900에서 750으로 줄었습니다. 900을 유지하려면 모듈마다 폭 150의 빈 칸이 남습니다.</li>
+<li>스크린을 측판 두께 18 안에 넣는다고 가정했습니다. 옥외 LED 모듈은 보통 이보다 두꺼워, 그대로 넣으면 바깥 열 순폭이 Ø112 아래로 줄어듭니다.</li>
+<li>커버 반경은 경사 0%의 평지 기준입니다. 실제 범위는 경사 10% 미만 구역과 겹치는 부분입니다.</li>
+<li>고정 높이 1.8m와 ‘b → d로 갈수록 높이 증가’ 규칙의 관계는 미정입니다.</li>
+<li>방위(N·E·S·W)는 회전각 0°일 때의 모델 기준입니다. 타워가 돌기 때문에 셀 면의 방위는 고정되지 않습니다.</li>
+<li>무게·관성·바람 값은 판재 밀도 650, 스크린 12kg/장을 넣은 개략 계산입니다. 베어링, 댐퍼, 그라운드 스크루 규격은 구조·기계 검토로 확정해야 합니다.</li>
+<li>회전 중에 덜 빠진 묶음이 셀 밖으로 나와 있으면 회전 반경(537) 밖으로 튀어나옵니다. 정지 장치나 회전 속도 제한이 필요할 수 있습니다.</li>
+</ul>
+</details>
+<p class="src">기준: 「Prototype 파빌리온 가구타워」 대화의 치수에 2026-11-27 수정(셀 2열, 미디어 스크린)을 반영했습니다. 원점 = 타워 중심 지면. 거리 기준: E. T. Hall, <i>The Hidden Dimension</i> (1966).</p>
+</div>
   </section>
 
 </div>
