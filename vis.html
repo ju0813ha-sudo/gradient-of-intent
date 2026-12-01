@@ -116,10 +116,10 @@ table.st tr.cur td{background:var(--amber-wash)}
   </header>
 
   <nav class="stages" aria-label="단계 고르기">
-    <button type="button" data-k="a" aria-pressed="true"><span class="cell"></span><span class="l">a</span><span class="h"><span class="pre">지붕 위 </span><span class="num">2.8 m</span></span></button>
-    <button type="button" data-k="b" aria-pressed="false"><span class="cell"></span><span class="l">b</span><span class="h"><span class="pre">지붕 위 </span><span class="num">4.0 m</span></span></button>
-    <button type="button" data-k="c" aria-pressed="false"><span class="cell"></span><span class="l">c</span><span class="h"><span class="pre">지붕 위 </span><span class="num">7.0 m</span></span></button>
-    <button type="button" data-k="d" aria-pressed="false"><span class="cell"></span><span class="l">d</span><span class="h"><span class="pre">지붕 위 </span><span class="num">7.0 m</span><span class="same"> · c와 같음</span></span></button>
+    <button type="button" data-k="a" aria-pressed="true"><span class="cell"></span><span class="l">a</span><span class="h"><span class="pre">지붕 위 </span><span class="num">3.5 m</span></span></button>
+    <button type="button" data-k="b" aria-pressed="false"><span class="cell"></span><span class="l">b</span><span class="h"><span class="pre">지붕 위 </span><span class="num">5.0 m</span></span></button>
+    <button type="button" data-k="c" aria-pressed="false"><span class="cell"></span><span class="l">c</span><span class="h"><span class="pre">지붕 위 </span><span class="num">8.0 m</span></span></button>
+    <button type="button" data-k="d" aria-pressed="false"><span class="cell"></span><span class="l">d</span><span class="h"><span class="pre">지붕 위 </span><span class="num">8.0 m</span><span class="same"> · c와 같음</span></span></button>
   </nav>
 
   <section class="sheet">
@@ -171,8 +171,8 @@ table.st tr.cur td{background:var(--amber-wash)}
         <dl class="facts">
           <dt>잔디 지붕</dt><dd>평면 범위 약 59 × 79 m, 9각 다각형. 서쪽은 땅에서 시작하고 동남쪽 처마 밑은 땅에서 최고 8.6 m</dd>
           <dt>지붕판</dt><dd>가장자리 두께 0.5 m</dd>
-          <dt>원통</dt><dd>바깥지름 6.3 m · 안지름 3.4 m. 꼭대기 표고 a 27.99 · b 29.18 · c·d 32.18 m</dd>
-          <dt>지붕 위 높이</dt><dd>지붕 최고점(표고 25.2 m) 기준 a 2.8 · b 4.0 · c·d 7.0 m</dd>
+          <dt>원통</dt><dd>평면 약 4.1 × 5.8 m의 둥근 다각형, 바닥 표고 16.70 m. 윗면은 동쪽으로 올라가는 경사면이고 가장 높은 곳의 표고는 a 27.18 · b 28.68 · c·d 31.68 m</dd>
+          <dt>지붕 위 높이</dt><dd>원통 곁의 지붕면에서 재면 a 3.2–3.8 m(평균 3.5), b 약 5.0, c·d 약 8.0 m</dd><dt>코어</dt><dd>엘리베이터 1.1 × 1.4 m(1층 ↔ 지붕, 5.0 m)와 나선계단 Ø2.4 m가 원통 안에 함께 들어간다 [제안]</dd>
         </dl>
       </div>
     </div>
@@ -195,7 +195,7 @@ var D=window.VISDATA;
 var NX=D.nx, NY=D.ny, S=D.step, X0=D.x0, Y0=D.y0;
 var C=D.cyl, TOPS=D.tops, KEYS=['a','b','c','d'];
 var state={k:'a', ox:D.obs.x, oy:D.obs.y};
-var EYE=1.6, CLEAR=4.7;
+var EYE=1.6, CLEAR=3.6;
 
 function b64(s){var bin=atob(s),u=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u}
 async function gunzip(u){
@@ -295,8 +295,7 @@ function drawMap(){
   var t=px(D.tree.x,D.tree.y); ctx.fillStyle='#1A1A17'; ctx.beginPath(); ctx.arc(t[0],t[1],5*K,0,7); ctx.fill();
   ctx.font='500 '+Math.round(13*K)+'px "IBM Plex Sans KR",sans-serif'; ctx.lineWidth=3*K; ctx.strokeStyle='rgba(243,243,241,.9)'; ctx.strokeText('나홀로나무',t[0]+8*K,t[1]+4*K); ctx.fillText('나홀로나무',t[0]+8*K,t[1]+4*K);
   // cylinder
-  var c=px(C.x,C.y), rr=C.rOut/S*SC; ctx.fillStyle='#1A1A17'; ctx.beginPath(); ctx.arc(c[0],c[1],rr,0,7); ctx.fill();
-  ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(c[0],c[1],C.rIn/S*SC,0,7); ctx.fill();
+  var c=px(C.x,C.y), rr=3.0/S*SC; ctx.fillStyle='#1A1A17'; ctx.beginPath(); C.plan.forEach(function(q,i){var pp=px(C.x+q[0],C.y+q[1]); if(i)ctx.lineTo(pp[0],pp[1]); else ctx.moveTo(pp[0],pp[1])}); ctx.closePath(); ctx.fill();
   ctx.fillStyle='#1A1A17'; ctx.lineWidth=3*K; ctx.strokeStyle='rgba(243,243,241,.9)'; ctx.strokeText('원통',c[0]+rr+5*K,c[1]-rr-2*K); ctx.fillText('원통',c[0]+rr+5*K,c[1]-rr-2*K);
   // observer + sightline
   var o=px(state.ox,state.oy);
@@ -360,10 +359,10 @@ function drawSection(si){
   svg.appendChild(el('path',{d:fill,fill:'#E2E1DB'}));
   // roof band (cut)
   var seg=[]; function flush(){ if(seg.length>1){ var d='M'+seg.map(function(p){return X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)}).join('L'); for(var i=seg.length-1;i>=0;i--) d+='L'+X(seg[i][0]).toFixed(1)+','+Y(seg[i][2]).toFixed(1); svg.appendChild(el('path',{d:d+'Z',fill:'#1A1A17'})) } seg=[] }
-  rs.forEach(function(p,i){ var u=rus[i][1]; if(p[1]===p[1]&&u===u && Math.abs(p[0]-si.L)>C.rOut) seg.push([p[0],p[1],u]); else flush() }); flush();
+  rs.forEach(function(p,i){ var u=rus[i][1]; if(p[1]===p[1]&&u===u && Math.abs(p[0]-si.L)>C.halfW) seg.push([p[0],p[1],u]); else flush() }); flush();
   svg.appendChild(el('path',{d:dpath,fill:'none',stroke:'#1A1A17','stroke-width':1.75,'stroke-linejoin':'round'}));
   // cylinder ghosts + current
-  var cx0=X(si.L-C.rOut), cx1=X(si.L+C.rOut), gz=at(G,C.x,C.y);
+  var cx0=X(si.L-C.halfW), cx1=X(si.L+C.halfW), gz=at(G,C.x,C.y);
   KEYS.forEach(function(k){ if(k===state.k) return; svg.appendChild(el('rect',{x:cx0,y:Y(TOPS[k]),width:cx1-cx0,height:Y(gz)-Y(TOPS[k]),fill:'none',stroke:'#8C8C86','stroke-width':1,'stroke-dasharray':'3 3'})) });
   var top=TOPS[state.k];
   svg.appendChild(el('rect',{x:cx0,y:Y(top),width:cx1-cx0,height:Y(gz)-Y(top),fill:'#1A1A17'}));
