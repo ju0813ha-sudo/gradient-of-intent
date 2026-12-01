@@ -330,9 +330,16 @@ footer p{margin:0 0 6px;max-width:44em}
     });
   }
   setActive('',0);
-  var ready=false, initial=location.hash.slice(1);
-  function jump(){ var t=initial && document.getElementById(initial); if(t){ t.scrollIntoView({behavior:'instant',block:'start'}); var s=t.closest('.step'); if(s) setActive(s.id,+s.dataset.n);} setTimeout(function(){ready=true},700); }
-  if(document.readyState==='complete') jump(); else window.addEventListener('load',jump);
+  var ready=false, initial=location.hash.slice(1), touched=false;
+  if('scrollRestoration' in history) history.scrollRestoration='manual';
+  ['wheel','touchstart','keydown','mousedown'].forEach(function(ev){window.addEventListener(ev,function(){touched=true},{passive:true,once:true})});
+  var root=document.documentElement; root.style.scrollBehavior='auto';
+  function jump(){ if(touched) return; var t=initial && document.getElementById(initial); if(t){ window.scrollTo(0, t.getBoundingClientRect().top + window.pageYOffset - (document.querySelector('.bar').offsetHeight||0)); var s=t.closest('.step'); if(s) setActive(s.id,+s.dataset.n);} }
+  function settle(){ jump(); setTimeout(jump,300); setTimeout(function(){ jump(); ready=true; root.style.scrollBehavior=''; },900); }
+  jump();
+  if(document.fonts && document.fonts.ready) document.fonts.ready.then(jump);
+  if(document.readyState==='complete') settle(); else window.addEventListener('load',settle);
+  window.addEventListener('pageshow',function(e){ if(e.persisted) settle(); });
   if('IntersectionObserver' in window){
     var io=new IntersectionObserver(function(es){
       if(!ready) return;
