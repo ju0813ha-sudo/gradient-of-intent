@@ -1,0 +1,1322 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>c 선형광장 동선·단면</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@300;400;500;600&display=swap">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:calc(env(safe-area-inset-top,0px) + 72px)}
+img{max-width:100%}[hidden]{display:none!important}
+/* Layout: 도면 시트처럼 — 상단 표제란, 시트별(C-01~03) 좌측 설명 + 우측 도면. 주·야간 토글이 모든 도면과 렌더에 적용 */
+:root{
+  --paper:#ECEEEA; --sheet:#F8F9F6; --ink:#1C2225; --ink-2:#596360; --line:#C8CDC5;
+  --accent:#8A5627; --glow:#F2C062; --night:#18202B;
+  --lawn:#93A983; --soil:#B48C63; --wood:#A9784C; --concrete:#B7BAB3; --fig:#E2E4DE; --fig-2:#CDD1CA;
+  --ok:#3F7A4E; --warn:#A0611F;
+  --f-display:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --f-body:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --paper:#121619; --sheet:#1A1F23; --ink:#E4E8E3; --ink-2:#99A39E; --line:#333B3F;
+  --accent:#D9A56E; --glow:#F2C062; --night:#0F151D;
+  --lawn:#62785A; --soil:#8F6B48; --wood:#8C6440; --concrete:#6D716C; --fig:#495055; --fig-2:#3A4045;
+  --ok:#7DBB8B; --warn:#E0A060; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --paper:#121619; --sheet:#1A1F23; --ink:#E4E8E3; --ink-2:#99A39E; --line:#333B3F;
+  --accent:#D9A56E; --glow:#F2C062; --night:#0F151D;
+  --lawn:#62785A; --soil:#8F6B48; --wood:#8C6440; --concrete:#6D716C; --fig:#495055; --fig-2:#3A4045;
+  --ok:#7DBB8B; --warn:#E0A060; color-scheme:dark}
+
+*{box-sizing:border-box}
+body{background:var(--paper);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.65;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 56px}
+.wrap{max-width:1100px;margin:0 auto;display:flex;flex-direction:column;gap:28px}
+h1,h2,h3,h4{font-family:var(--f-display);text-wrap:balance;margin:0;letter-spacing:-.01em}
+p{margin:0}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+
+.titleblock{border:1.5px solid var(--ink);background:var(--sheet);display:grid;grid-template-columns:1fr auto}
+.tb-main{padding:22px 24px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.eyebrow{font-family:var(--f-mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2)}
+.tb-main h1{font-size:clamp(28px,5vw,46px);font-weight:600;line-height:1.15}
+.tb-main h1 em{font-style:normal;color:var(--accent)}
+.lede{max-width:62ch;color:var(--ink-2)}
+.tb-meta{border-left:1.5px solid var(--ink);display:grid;grid-template-columns:auto auto;min-width:0}
+.tb-meta div{padding:8px 14px;border-bottom:1px solid var(--line);font-size:13px}
+.tb-meta div:nth-child(odd){color:var(--ink-2);font-family:var(--f-mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;border-right:1px solid var(--line)}
+.tb-meta div:nth-last-child(-n+2){border-bottom:none}
+@media (max-width:760px){.titleblock{grid-template-columns:1fr}.tb-meta{border-left:none;border-top:1.5px solid var(--ink)}}
+
+.controls{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center}
+.seg{display:inline-flex;border:1.5px solid var(--ink)}
+.seg button{font:500 13px var(--f-mono);padding:7px 14px;background:transparent;color:var(--ink);border:0;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--sheet)}
+.seg button:focus-visible,input:focus-visible,canvas:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.ctl-note{font-size:13px;color:var(--ink-2)}
+
+.sheet{background:var(--sheet);border:1px solid var(--line);display:flex;flex-direction:column}
+.sheet-head{display:flex;align-items:baseline;gap:14px;padding:14px 20px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.code{font-family:var(--f-mono);font-size:12px;font-weight:500;border:1.5px solid var(--ink);padding:2px 8px}
+.sheet-head h2{font-size:20px;font-weight:600}
+.sheet-head .claim{color:var(--ink-2);font-size:14px;margin-left:auto}
+.sheet-body{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr)}
+.sheet-body > .txt{padding:20px;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:14px;min-width:0}
+.sheet-body > .fig{padding:16px 16px 20px;min-width:0;display:flex;flex-direction:column;gap:16px}
+@media (max-width:860px){.sheet-body{grid-template-columns:1fr}.sheet-body > .txt{border-right:none;border-bottom:1px solid var(--line)}}
+.band-sec{border-top:1px solid var(--line);padding:16px 20px 20px;display:flex;flex-direction:column;gap:10px}
+.band-sec h3{font-size:14px;font-weight:600}
+.txt h3{font-size:14px;font-weight:600}
+.txt p,.txt li{font-size:14px}
+.txt ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px}
+.tag{display:inline-block;font-family:var(--f-mono);font-size:10.5px;letter-spacing:.05em;padding:1px 6px;border:1px solid var(--warn);color:var(--warn);vertical-align:1px;margin-left:4px;white-space:nowrap}
+
+.drawing{--d-bg:var(--sheet);--d-ink:var(--ink);--d-mute:var(--ink-2);background:var(--d-bg);transition:background .4s}
+.night .drawing{--d-bg:var(--night);--d-ink:#E2E7EC;--d-mute:#7F8B98}
+.scroll{overflow-x:auto}
+.scroll svg{display:block;width:100%;min-width:620px;height:auto}
+svg .sky{fill:var(--d-bg);transition:fill .4s}
+svg .t{fill:var(--d-ink);font-family:var(--f-mono);font-size:11px}
+svg .tk{fill:var(--d-ink);font-family:var(--f-body);font-size:11.5px}
+svg .tm{fill:var(--d-mute);font-family:var(--f-mono);font-size:10px}
+svg .dim{stroke:var(--d-ink);stroke-width:.8;fill:none}
+svg .ext{stroke:var(--d-mute);stroke-width:.6;stroke-dasharray:3 3;fill:none}
+svg .ld{stroke:var(--d-mute);stroke-width:.7;fill:none}
+svg .earth{fill:url(#hatch);stroke:var(--d-ink);stroke-width:1}
+svg .hl{stroke:var(--d-mute);stroke-width:.6;opacity:.55}
+svg .gv{fill:var(--d-mute);opacity:.6}
+svg .base{fill:url(#gravel);stroke:var(--d-ink);stroke-width:.6}
+svg .pave{fill:var(--soil);stroke:var(--d-ink);stroke-width:.8}
+svg .lawn{fill:var(--lawn);stroke:var(--d-ink);stroke-width:.6}
+svg .wood{fill:var(--wood);stroke:var(--d-ink);stroke-width:.8}
+svg .conc{fill:var(--concrete);stroke:var(--d-ink);stroke-width:.9}
+svg .steel{fill:var(--d-ink)}
+svg .trench{fill:var(--d-bg);stroke:var(--d-ink);stroke-width:.8}
+svg .grate{stroke:var(--d-ink);stroke-width:1.6;stroke-dasharray:2 2}
+svg .sil{fill:var(--fig);stroke:var(--d-ink);stroke-width:.7;stroke-linejoin:round;transition:fill .4s}
+svg .sil2{fill:var(--fig-2);stroke:var(--d-ink);stroke-width:.7;stroke-linejoin:round;transition:fill .4s}
+.night svg .sil{fill:#2E3743}
+.night svg .sil2{fill:#262E39}
+svg .led{fill:var(--glow)}
+svg .g0{stop-color:var(--glow);stop-opacity:1}
+svg .g1{stop-color:var(--glow);stop-opacity:.08}
+svg .glowcone,svg .spill{opacity:.12;transition:opacity .5s}
+.night svg .glowcone{opacity:1}
+.night svg .spill{opacity:1}
+svg .spill{fill:var(--glow)}
+svg .tree{fill:var(--lawn);stroke:var(--d-ink);stroke-width:.8}
+svg .pav{fill:var(--concrete);stroke:var(--d-ink);stroke-width:.8}
+svg .band{fill:var(--soil);opacity:.55;stroke:var(--d-ink);stroke-width:.8}
+svg .bench{fill:var(--wood);stroke:var(--d-ink);stroke-width:.6}
+svg .ramp{fill:url(#rampHatch);stroke:var(--d-ink);stroke-width:.6}
+svg .land{fill:var(--d-bg);stroke:var(--d-ink);stroke-width:.6}
+svg .rh{stroke:var(--d-ink);stroke-width:.7}
+svg .benchglow{stroke:var(--glow);stroke-width:2;opacity:.2;transition:opacity .5s}
+.night svg .benchglow{opacity:.9}
+
+.readout{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line);border-left:1px solid var(--line)}
+.readout div{padding:10px 12px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);min-width:0}
+.readout .k{font-size:11.5px;color:var(--ink-2)}
+.readout .v{font-family:var(--f-mono);font-size:20px;font-weight:500;font-variant-numeric:tabular-nums}
+.readout .v small{font-size:12px;color:var(--ink-2);font-weight:400}
+@media (max-width:620px){.readout{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.slider{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.slider label{font-size:13px}
+.slider input{flex:1;min-width:160px;accent-color:var(--accent)}
+.ok{color:var(--ok)} .warn{color:var(--warn)}
+
+.rules{display:flex;flex-direction:column;border-top:1px solid var(--line)}
+.rule{display:grid;grid-template-columns:72px 56px minmax(0,1fr);gap:10px;align-items:baseline;padding:7px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+.rule .slope{font-family:var(--f-mono);font-size:12px}
+.rule .act{font-weight:600}
+.rule.off{color:var(--ink-2)}
+.rule.off .act{font-weight:400}
+
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media (max-width:620px){.pair{grid-template-columns:1fr}}
+.pair > div{border:1px solid var(--line);padding:12px 14px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.pair .lab{font-family:var(--f-mono);font-size:11px;color:var(--ink-2);letter-spacing:.05em}
+.pair h4{font-size:15px;font-weight:600}
+.pair p{font-size:13.5px;color:var(--ink-2)}
+
+/* 렌더 */
+.renders{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media (max-width:860px){.renders{grid-template-columns:1fr}}
+.render{display:flex;flex-direction:column;gap:6px;min-width:0}
+.render .frame{position:relative;aspect-ratio:16/10;max-width:100%;background:var(--paper);border:1px solid var(--line);overflow:hidden}
+.render canvas{display:block;width:100%;height:100%;touch-action:pan-y}
+.render .frame .hint{position:absolute;right:8px;bottom:6px;font-family:var(--f-mono);font-size:10.5px;color:#fff;background:rgba(20,26,30,.55);padding:2px 7px}
+.render .cap{display:flex;justify-content:space-between;gap:10px;font-size:13px;flex-wrap:wrap}
+.render .cap b{font-weight:600}
+.render .cap span{color:var(--ink-2)}
+.fallback{padding:24px;font-size:13px;color:var(--ink-2)}
+
+/* 재질 */
+.matgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:18px}
+@media (max-width:860px){.matgrid{grid-template-columns:1fr}}
+.swatch{position:relative;min-height:180px;border:1.5px solid var(--ink)}
+.swatch svg{display:block;width:100%;height:100%;position:absolute;inset:0}
+.swatch .verdict{position:absolute;top:10px;left:10px;font-family:var(--f-mono);font-size:11px;padding:2px 8px;background:var(--sheet);color:var(--ink);border:1px solid var(--ink)}
+.spec{display:flex;flex-direction:column;gap:12px}
+.spec dl{margin:0;display:grid;grid-template-columns:72px minmax(0,1fr);gap:8px 12px;font-size:13.5px}
+.spec dt{color:var(--ink-2);font-family:var(--f-mono);font-size:11px;padding-top:3px}
+.spec dd{margin:0}
+.layers{display:flex;flex-direction:column;border:1px solid var(--ink)}
+.layers div{display:grid;grid-template-columns:110px minmax(0,1fr) 64px;gap:10px;align-items:center;padding:6px 10px;border-bottom:1px solid var(--line);font-size:13px}
+.layers div:last-child{border-bottom:none}
+.layers i{display:block;height:16px;border:1px solid var(--ink)}
+.layers .n{font-family:var(--f-mono);font-size:12px;text-align:right}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:var(--f-mono);font-size:11px;letter-spacing:.05em;color:var(--ink-2);font-weight:500}
+td.num{font-family:var(--f-mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.tablewrap{overflow-x:auto}
+
+.notes{border-top:1.5px solid var(--ink);padding-top:14px;display:flex;flex-direction:column;gap:8px;font-size:13.5px;color:var(--ink-2)}
+.notes h3{font-size:14px;color:var(--ink)}
+.notes ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* ---------- 동선 조합(C-01)과 연결부 ----------
+   VOICE: 설계 도면 시트 한 묶음. IDEA: 평면에서 고른 깎은 선이 그대로 단면 시트로 넘어간다.
+   COLOUR: 단면 시트의 종이·잉크 위에, 깎은 땅의 황토(메인)와 잔디(서브)만 강조색으로 쓴다. */
+:root{
+  --cut:#A86F2E; --cutcore:#E9D6AE; --cutedge:#5A3F1E; --turf:#5E9A35; --turfdark:#2F5520;
+  --nW:#C2366E; --nS:#B8891F; --nE:#7448C0; --nN:#2B7FC1; --risk:#D3302A; --sel:#1C2225; --seltext:#F8F9F6;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --cut:#D39A56; --cutcore:#E9D6AE; --cutedge:#5A3F1E; --turf:#8CC45E; --turfdark:#20381A;
+  --nW:#E05A90; --nS:#D9AA3E; --nE:#9C78E0; --nN:#5AA6E6; --risk:#FF5A4E; --sel:#E4E8E3; --seltext:#121619}}
+:root[data-theme="dark"]{
+  --cut:#D39A56; --cutcore:#E9D6AE; --cutedge:#5A3F1E; --turf:#8CC45E; --turfdark:#20381A;
+  --nW:#E05A90; --nS:#D9AA3E; --nE:#9C78E0; --nN:#5AA6E6; --risk:#FF5A4E; --sel:#E4E8E3; --seltext:#121619}
+
+body{margin:0;overflow-x:clip;word-break:keep-all;overflow-wrap:break-word}
+.wrap{max-width:1180px}
+.tb-meta .now{color:var(--cut);font-weight:600}
+
+/* 목차 · 시간대 */
+.toc{display:flex;align-items:center;gap:8px 18px;flex-wrap:wrap;padding:10px 14px;background:var(--sheet);border:1px solid var(--line)}
+.toc .links{display:flex;gap:4px 6px;flex-wrap:wrap;flex:1 1 auto;min-width:0}
+.toc a{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:4px 10px;color:var(--ink);text-decoration:none;font-size:14px;border:1px solid transparent}
+.toc a b{font-family:var(--f-mono);font-size:11px;font-weight:500;color:var(--ink-2)}
+.toc a:hover{border-color:var(--line)}
+.toc a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.toc a .arrow{color:var(--ink-2)}
+.toc .time{display:flex;align-items:center;gap:10px}
+.toc .time span{font-size:12.5px;color:var(--ink-2)}
+@media (min-width:900px){.toc{position:sticky;top:env(safe-area-inset-top,0px);z-index:5}}
+
+/* C-01 동선 조합 */
+.route{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+.route > .plan{padding:16px;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:10px;margin:0}
+.route > .plan .stick{position:sticky;top:calc(env(safe-area-inset-top,0px) + 76px);display:flex;flex-direction:column;gap:10px}
+.route > .plan svg{width:100%;height:auto;display:block}
+.route > .rail{padding:16px 20px 20px;display:flex;flex-direction:column;gap:18px;min-width:0}
+@media (max-width:860px){.route{grid-template-columns:1fr}.route > .plan{border-right:none;border-bottom:1px solid var(--line)}.route > .plan .stick{position:static}}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--ink-2)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{display:inline-block;width:26px;height:8px;border-radius:4px}
+.group{display:flex;flex-direction:column;gap:8px}
+.group h3{font-size:14px;font-weight:600;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.group h3 small{font-weight:400;color:var(--ink-2);font-size:12px}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:6px}
+.opt{all:unset;box-sizing:border-box;cursor:pointer;display:grid;gap:2px;padding:9px 11px;min-height:44px;border:1px solid var(--line);background:var(--sheet);min-width:0}
+.opt:hover{border-color:var(--ink-2)}
+.opt:focus-visible{outline:2px solid var(--cut);outline-offset:2px}
+.opt[aria-pressed="true"]{background:var(--sel);color:var(--seltext);border-color:var(--sel)}
+.opt .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.ocode{font-family:var(--f-mono);font-size:11px;opacity:.75}
+.oname{font-weight:600}
+.otrade{font-size:12px;opacity:.75;line-height:1.35}
+.dots{display:inline-flex;gap:3px}
+.dots i{width:7px;height:7px;border-radius:50%;border:1.5px solid currentColor;display:block}
+.dots i.on{background:currentColor}
+.sum{border:1.5px solid var(--ink);padding:14px;display:flex;flex-direction:column;gap:12px}
+.sum h4{font-size:19px;font-weight:600}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:10px}
+.stat{display:grid;gap:1px}
+.stat .k{font-size:12px;color:var(--ink-2)}
+.stat .v{font-family:var(--f-mono);font-size:19px;font-variant-numeric:tabular-nums}
+.stat .d{font-size:12px;color:var(--ink-2)}
+.stat.bad .v,.stat.bad .k{color:var(--risk)}
+.riskline{border-left:3px solid var(--risk);padding-left:10px}
+.intentbar{display:flex;gap:3px;align-items:center;flex-wrap:wrap}
+.intentbar b{width:22px;height:8px;border-radius:2px;background:var(--line)}
+.intentbar b.m{background:var(--cut)} .intentbar b.s{background:var(--turf)}
+.basis{display:flex;flex-direction:column;gap:10px}
+.basis p{font-size:14px;max-width:68ch}
+.basis .lab{font-size:12px;font-weight:600;letter-spacing:.04em}
+.lab.m{color:var(--cut)} .lab.s{color:var(--turf)}
+.matrix{border-top:1px solid var(--line);padding:16px 20px 20px;display:flex;flex-direction:column;gap:10px}
+.matrix h3{font-size:14px;font-weight:600}
+.matrix p{color:var(--ink-2);font-size:13px;max-width:82ch}
+.mx{overflow-x:auto}
+#mx{border-collapse:separate;border-spacing:4px;font-variant-numeric:tabular-nums;min-width:640px;width:100%;table-layout:fixed}
+#mx th,#mx td{padding:0;border:0;vertical-align:middle}
+#mx th{font-family:var(--f-body);font-size:12px;font-weight:500;color:var(--ink-2);text-align:left;white-space:nowrap;padding:2px 6px;letter-spacing:0}
+#mx td button{all:unset;box-sizing:border-box;cursor:pointer;display:grid;gap:4px;width:100%;min-width:64px;min-height:44px;padding:7px 8px;border:1px solid transparent}
+#mx td button:focus-visible{outline:2px solid var(--cut);outline-offset:1px}
+#mx td button[aria-pressed="true"]{border-color:var(--ink)}
+#mx td .n{font-family:var(--f-mono);font-size:14px}
+#mx td .rk{font-style:normal;color:var(--risk);font-size:10px;letter-spacing:1px;font-family:var(--f-body);font-weight:600}
+#mx td button.has-risk{box-shadow:inset 0 0 0 1.5px var(--risk)}
+#mx td .bar{height:4px;border-radius:2px;background:var(--line);overflow:hidden}
+#mx td .bar i{display:block;height:100%;background:var(--turfdark)}
+.crit{font-size:12.5px;color:var(--ink-2);max-width:90ch}
+.crit b{color:var(--warn);font-weight:600}
+#map text{font-family:var(--f-body)}
+
+/* 연결부: 평면의 깎은 선 → 단면 */
+.handoff{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);border:1.5px solid var(--ink);background:var(--sheet)}
+.handoff .say{padding:20px 22px;display:flex;flex-direction:column;gap:10px;min-width:0;border-right:1px solid var(--line)}
+.handoff .say .eyebrow{color:var(--cut)}
+.handoff h2{font-size:clamp(24px,3.4vw,34px);font-weight:600;line-height:1.15}
+.handoff h2 em{font-style:normal;color:var(--accent)}
+.handoff p{font-size:14.5px;color:var(--ink-2);max-width:60ch}
+.handoff p b{color:var(--ink);font-weight:600}
+.handoff .glyph{max-width:360px}
+.handoff .glyph svg{display:block;width:100%;height:auto}
+.handoff .nums{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-left:0}
+.handoff .nums > div{padding:14px 16px;border-bottom:1px solid var(--line);border-right:1px solid var(--line);display:flex;flex-direction:column;gap:2px;min-width:0}
+.handoff .nums > div:nth-child(2n){border-right:0}
+.handoff .nums .k{font-size:12px;color:var(--ink-2)}
+.handoff .nums .v{font-family:var(--f-mono);font-size:22px;font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
+.handoff .nums .v small{font-size:12px;color:var(--ink-2);font-weight:400}
+.handoff .nums .d{font-size:12px;color:var(--ink-2)}
+.handoff .nums .wide{grid-column:1/-1;border-right:0;border-bottom:0}
+.handoff .nums .wide a{color:var(--ink);font-weight:600}
+@media (max-width:760px){.handoff{grid-template-columns:1fr}.handoff .say{border-right:none;border-bottom:1px solid var(--line)}}
+.notes .cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 28px}
+.notes .cols h4{font-size:13px;color:var(--ink);font-weight:600;margin-bottom:4px}
+@media (max-width:760px){.notes .cols{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap" id="root">
+
+  <header class="titleblock">
+    <div class="tb-main">
+      <span class="eyebrow">Gradient of Intent · Prototype c · 선 단위 개입</span>
+      <h1>어디를 깎고, <em>어떻게</em> 깎는가</h1>
+      <p class="lede">먼저 평면에서 땅을 깎을 메인 선과 잔디만 짧게 깎을 서브 길을 고르고(C-01), 고른 메인 선을 45 cm 깎아 만든 선형광장의 폭, 벤치, 바닥을 단면으로 정한다(C-02~04). 평면의 황토색 선이 곧 아래 단면 시트가 그리는 땅이다.</p>
+    </div>
+    <div class="tb-meta">
+      <div>단계</div><div>c · 의도 &gt; 자연</div>
+      <div>선택 메인</div><div class="now" id="metaMain">동서 관통축</div>
+      <div>메인 연장</div><div class="mono" id="metaLen">298 m</div>
+      <div>단차</div><div class="mono">450 mm</div>
+      <div>바닥 폭</div><div class="mono" id="metaW">6.70 m</div>
+      <div>바닥</div><div>경화 흙포장</div>
+    </div>
+  </header>
+
+  <nav class="toc" aria-label="시트 목차">
+    <div class="links">
+      <a href="#route"><b>C-01</b>동선 조합</a>
+      <a href="#width"><b>C-02</b>폭</a>
+      <a href="#bench"><b>C-03</b>벤치</a>
+      <a href="#material"><b>C-04</b>재질</a>
+    </div>
+    <div class="time">
+      <span>단면 도면</span>
+      <div class="seg" role="group" aria-label="단면 도면 시간대">
+        <button type="button" id="btnDay" aria-pressed="true">주간</button>
+        <button type="button" id="btnNight" aria-pressed="false">야간</button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- C-01 동선 조합 -->
+  <section class="sheet" id="route" aria-labelledby="h-c01">
+    <div class="sheet-head">
+      <span class="code">C-01</span>
+      <h2 id="h-c01">동선 조합 · 어디를 깎는가</h2>
+      <span class="claim">메인 6안 × 서브 7안을 겹쳐 연결·분할·고립을 비교</span>
+    </div>
+    <div class="route">
+      <figure class="plan">
+        <div class="stick">
+          <svg id="map" viewBox="60 40 780 875" role="img" aria-label="대상지 평면 위 선택한 동선"></svg>
+          <div class="legend">
+            <span><i class="sw" style="background:var(--cut)"></i>메인 · 45 cm 깎은 선형광장 (C-02~04 단면)</span>
+            <span><i class="sw" style="background:var(--turf)"></i>서브 · 잔디만 짧게 깎은 길</span>
+            <span><i class="sw" style="background:repeating-linear-gradient(90deg,var(--turf) 0 5px,transparent 5px 9px)"></i>자동 연결 · 예측선</span>
+            <span><i class="sw" style="background:transparent;border:2px solid var(--cutcore)"></i>공통 유지 구간</span>
+            <span><i class="sw" style="background:repeating-linear-gradient(135deg,var(--risk) 0 3px,transparent 3px 6px);border:1.5px solid var(--risk)"></i>단절·고립된 땅</span>
+          </div>
+        </div>
+      </figure>
+      <div class="rail">
+        <p class="ctl-note">나무 포켓에서 큰 파빌리온까지 가는 핵심 구간은 모든 메인안에 공통으로 남긴다. 메인이 바뀌면 서브의 끝점은 원래 진행 방향을 이어 받아 메인이나 둘레길에 곡선으로 합류한다(점선).</p>
+        <section class="group" aria-labelledby="gm">
+          <h3 id="gm">메인 동선 · 깎는 선 <small>의도 강도 ●</small></h3>
+          <div class="opts" id="mainOpts"></div>
+        </section>
+        <section class="group" aria-labelledby="gs">
+          <h3 id="gs">서브 동선 · 잔디 깎기 <small>의도 강도 ●</small></h3>
+          <div class="opts" id="subOpts"></div>
+        </section>
+        <section class="sum" aria-live="polite">
+          <h4 id="sumTitle"></h4>
+          <div class="intentbar" id="intentbar" aria-label="의도 강도 합"></div>
+          <div class="stats" id="stats"></div>
+          <div class="basis" id="basis"></div>
+        </section>
+      </div>
+    </div>
+    <div class="matrix">
+      <h3>조합 지도 · 42개</h3>
+      <p>숫자는 피크닉 구역(나무 반경 40 m 제외) 중 걸어서 30 m 안에 길이 있는 면적 비율이다. 아래 막대는 길로 나뉜 잔디 중 가장 큰 조각의 비율로, 길수록 땅을 덜 가른다. 붉은 테두리는 단절·고립 땅이 생기는 조합이다(●는 곳 수). 칸을 누르면 그 조합이 평면과 아래 연결부에 바로 반영된다.</p>
+      <div class="mx"><table id="mx"></table></div>
+      <p class="crit"><b>단절·고립 기준</b> 고립: 깎은 메인과 파빌리온에 둘러싸여 둘레길로 바로 나갈 수 없는 땅. 작은 조각: 길로 잘려 800 ㎡ 미만. 좁은 띠: 폭 약 10 m 미만이면서 3,000 ㎡ 미만. 기준값은 피크닉 묶음 몇 개가 들어갈 크기를 가정한 제안값이다.<span class="tag">제안값</span></p>
+    </div>
+  </section>
+
+  <!-- 연결부 -->
+  <section class="handoff" aria-labelledby="h-hand">
+    <div class="say">
+      <span class="eyebrow">C-01 → C-02 · 평면에서 단면으로</span>
+      <h2 id="h-hand">깎은 깊이 <em>=</em> 좌면 높이 450</h2>
+      <p>고른 메인 <b id="hName">동서 관통축</b>을 따라 땅을 45 cm 깎는다. 깎인 가장자리가 그대로 벤치가 되고, 벤치 아래 빈 공간이 조명과 배수를 품는다. 서브 길은 잔디만 짧게 깎으므로 이 단면을 쓰지 않는다.</p>
+      <div class="glyph" aria-hidden="true">
+        <svg viewBox="0 0 360 96">
+          <rect x="0" y="0" width="360" height="96" style="fill:var(--sheet)"/>
+          <path d="M0 36 H96 V72 H264 V36 H360 V96 H0 Z" style="fill:var(--line)"/>
+          <rect x="0" y="32" width="96" height="5" style="fill:var(--lawn)"/>
+          <rect x="264" y="32" width="96" height="5" style="fill:var(--lawn)"/>
+          <rect x="96" y="66" width="168" height="6" style="fill:var(--cut)"/>
+          <rect x="88" y="34" width="28" height="4" style="fill:var(--wood)"/>
+          <rect x="244" y="34" width="28" height="4" style="fill:var(--wood)"/>
+          <path d="M116 39 L104 66 H150 Z M244 39 L256 66 H210 Z" style="fill:var(--glow);opacity:.45"/>
+          <line x1="300" y1="36" x2="300" y2="72" style="stroke:var(--ink);stroke-width:1"/>
+          <path d="M296 40 L300 36 L304 40 M296 68 L300 72 L304 68" style="stroke:var(--ink);stroke-width:1;fill:none"/>
+          <text x="308" y="58" style="fill:var(--ink);font:500 11px var(--f-mono)">450</text>
+          <text x="180" y="88" text-anchor="middle" style="fill:var(--ink-2);font:11px var(--f-body)">평면의 황토색 선 = 이 단면</text>
+        </svg>
+      </div>
+    </div>
+    <div class="nums" aria-live="polite">
+      <div><span class="k">깎는 선 길이</span><span class="v" id="hLen">298<small> m</small></span><span class="d">메인 전체 · 핵심 구간 포함</span></div>
+      <div><span class="k">바닥 폭 (벽~벽)</span><span class="v" id="hW">6.70<small> m</small></span><span class="d">C-02 보행대 폭 슬라이더와 연동</span></div>
+      <div><span class="k">걷어내는 흙</span><span class="v" id="hVol">900<small> ㎥</small></span><span class="d">길이 × 바닥 폭 × 0.45 m · 옹벽·경사로 제외 <span class="tag">개략</span></span></div>
+      <div><span class="k">벤치·LED 띠</span><span class="v" id="hBench">596<small> m</small></span><span class="d">양측 연속 기준 · 경사로·곡선 끝 제외 전</span></div>
+      <div class="wide"><span class="d">단면 시트(C-02~04)는 모든 메인안에 공통인 나무 포켓 ↔ 큰 파빌리온 핵심 구간(곡선 약 117 m, 직선 약 112 m)을 기준으로 그린다. 같은 단면이 고른 메인 전체에 이어진다. <a href="#width">C-02 폭부터 보기 →</a></span></div>
+    </div>
+  </section>
+
+  <!-- C-02 -->
+  <section class="sheet" id="width" aria-labelledby="h-c02">
+    <div class="sheet-head">
+      <span class="code">C-02</span>
+      <h2 id="h-c02">폭 · 횡단면</h2>
+      <span class="claim">메인 선의 단면 · 보행대와 벤치존을 나눠 흐름과 체류를 분리</span>
+    </div>
+    <div class="sheet-body">
+      <div class="txt">
+        <h3>구성</h3>
+        <ul>
+          <li><b>보행대 3.5~4.0 m</b>: 4~5명이 나란히 걷거나 두 무리가 비켜 간다. 공원 관리차량 통과 폭(약 3 m)도 확보.</li>
+          <li><b>벤치존 각 1.35 m</b>: 좌판 깊이 0.5 m + 다리 공간 0.85 m. 앉은 사람의 발이 보행대를 침범하지 않는다.</li>
+          <li><b>바닥 횡단경사 1~2%</b>로 양측 트렌치에 배수.</li>
+        </ul>
+        <p>보행자는 단면을 지나 길 방향으로 걷는 정면·후면 실루엣, 벤치와 잔디의 사람은 측면 실루엣으로 그렸다. 모두 같은 축척이다.</p>
+        <p class="ctl-note">루트별 실제 이용량이 미확보라 첨두 보행량에서 역산한 값이 아니다.<span class="tag">추정</span></p>
+      </div>
+      <div class="fig">
+        <div class="slider">
+          <label for="w">보행대 폭</label>
+          <input type="range" id="w" min="3" max="4.5" step="0.25" value="4">
+          <span class="mono" id="wOut">4.00 m</span>
+        </div>
+        <div class="drawing scroll"><svg id="sec" viewBox="0 0 900 392" role="img" aria-label="선형광장 횡단면"></svg></div>
+        <div class="readout">
+          <div><div class="k">바닥 폭 (벽~벽)</div><div class="v" id="rTotal">6.70<small> m</small></div></div>
+          <div><div class="k">나란히 걷는 인원 (0.75 m/인)</div><div class="v" id="rN">5<small> 명</small></div></div>
+          <div><div class="k">관리차량 3 m 통과</div><div class="v" id="rCar">여유</div></div>
+          <div><div class="k">보행 용량 참고치<span class="tag">검증 필요</span></div><div class="v" id="rFlow">92<small> 인/분</small></div></div>
+        </div>
+        <p class="ctl-note">보행 용량 참고치는 HCM 2000 보행로 LOS B 상한(약 23인/분/m)을 보행대 폭에 곱한 값. 기준 원문 대조 전이다.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- C-03 -->
+  <section class="sheet" id="bench" aria-labelledby="h-c03">
+    <div class="sheet-head">
+      <span class="code">C-03</span>
+      <h2 id="h-c03">벤치 · 규칙 표의 재사용</h2>
+      <span class="claim">가구를 놓지 않고 깎인 단차를 앉음으로 읽는다</span>
+    </div>
+    <div class="sheet-body">
+      <div class="txt">
+        <h3>경사별 행동 표 → 선형광장 대응</h3>
+        <div class="rules">
+          <div class="rule"><span class="slope">0~4%</span><span class="act">펼침</span><span>좌판 뒤 잔디. 뒤돌아 눕거나 기대는 선택지</span></div>
+          <div class="rule"><span class="slope">4~10%</span><span class="act">향함</span><span>8.3% 경사로(1:12). 좌판이 끊기는 5.5 m 폭에서 잔디 쪽으로 5.4 m 파고 들어가, 길을 가로질러 내려선다</span></div>
+          <div class="rule off"><span class="slope">10~20%</span><span class="act">기댐</span><span>해당 없음. 등받이는 형태로 만들지 않음</span></div>
+          <div class="rule"><span class="slope">20%↑</span><span class="act">경계</span><span>450 단차가 잔디와 길의 경계. 벤치가 끝나는 곳에서는 좌판이 곡선으로 줄어 이 경계선에 흡수된다</span></div>
+          <div class="rule"><span class="slope">33%↑</span><span class="act">구조</span><span>좌판 아래 빈 공간 = 조명 + 배수</span></div>
+        </div>
+        <p>등받이를 따로 두지 않아 행동을 형태로 지정하지 않는다는 원칙을 지킨다.</p>
+      </div>
+      <div class="fig">
+        <div class="drawing scroll"><svg viewBox="0 0 640 380" role="img" aria-label="벤치 상세 단면">
+          <defs>
+            <pattern id="hatch2" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="7" class="hl"/></pattern>
+            <pattern id="gravel2" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="3" cy="4" r="1.6" class="gv"/><circle cx="9" cy="9" r="1.3" class="gv"/></pattern>
+            <linearGradient id="glow2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="g0"/><stop offset="1" class="g1"/></linearGradient>
+          </defs>
+          <rect class="sky" x="0" y="0" width="640" height="380"/>
+          <text class="tm" x="16" y="22">상세 단면 · 약 1:10 · 단위 mm</text>
+          <rect x="0" y="100" width="60" height="280" style="fill:url(#hatch2);stroke:var(--d-ink);stroke-width:1"/>
+          <rect class="lawn" x="0" y="95" width="60" height="6"/>
+          <rect class="conc" x="60" y="120" width="80" height="210"/>
+          <rect x="140" y="342" width="500" height="38" style="fill:url(#hatch2);stroke:var(--d-ink);stroke-width:1"/>
+          <rect x="140" y="300" width="500" height="42" style="fill:url(#gravel2);stroke:var(--d-ink);stroke-width:.7"/>
+          <rect class="pave" x="140" y="280" width="500" height="20"/>
+          <rect class="trench" x="152" y="280" width="80" height="60"/>
+          <line class="grate" x1="152" y1="281" x2="232" y2="281"/>
+          <polygon class="glowcone" points="306,128 140,280 450,280" fill="url(#glow2)"/>
+          <ellipse class="spill" cx="295" cy="280" rx="155" ry="5"/>
+          <rect class="steel" x="100" y="120" width="210" height="6"/>
+          <polygon class="steel" points="140,126 140,170 180,126"/>
+          <rect class="wood" x="60" y="100" width="280" height="20"/>
+          <rect class="wood" x="330" y="120" width="10" height="24"/>
+          <rect class="led" x="300" y="122" width="14" height="5"/>
+          <line class="ext" x1="340" y1="100" x2="470" y2="100"/>
+          <line class="ext" x1="400" y1="280" x2="470" y2="280"/>
+          <line class="dim" x1="458" y1="100" x2="458" y2="280"/>
+          <line class="dim" x1="452" y1="106" x2="464" y2="94"/>
+          <line class="dim" x1="452" y1="286" x2="464" y2="274"/>
+          <text class="t" x="466" y="186">450</text>
+          <text class="tk" x="466" y="202">좌면 높이 = 깎은 깊이</text>
+          <line class="dim" x1="140" y1="60" x2="340" y2="60"/>
+          <line class="dim" x1="134" y1="66" x2="146" y2="54"/>
+          <line class="dim" x1="334" y1="66" x2="346" y2="54"/>
+          <line class="ext" x1="140" y1="60" x2="140" y2="120"/>
+          <line class="ext" x1="340" y1="60" x2="340" y2="100"/>
+          <text class="t" x="222" y="54">500 좌판 돌출</text>
+          <line class="ld" x1="20" y1="98" x2="20" y2="44"/><text class="tk" x="24" y="44">잔디 0~4%</text>
+          <line class="ld" x1="250" y1="110" x2="520" y2="110"/><text class="tk" x="524" y="114">목재 좌판 50</text>
+          <line class="ld" x1="338" y1="140" x2="520" y2="140"/><text class="tk" x="524" y="144">앞턱 60 · 광원 가림</text>
+          <line class="ld" x1="314" y1="125" x2="520" y2="126"/><text class="tk" x="524" y="130">LED 띠</text>
+          <line class="ld" x1="200" y1="123" x2="200" y2="150"/><line class="ld" x1="200" y1="150" x2="250" y2="150"/><text class="tk" x="254" y="154">캔틸레버 강재</text>
+          <line class="ld" x1="100" y1="230" x2="40" y2="230"/><text class="tk" x="8" y="246">옹벽 RC 200</text>
+          <line class="ld" x1="192" y1="320" x2="192" y2="362"/><text class="tk" x="196" y="372">배수 트렌치 200×150 + 그레이팅</text>
+          <line class="ld" x1="560" y1="290" x2="560" y2="252"/><text class="tk" x="490" y="246">경화 흙포장 75</text>
+          <line class="ld" x1="610" y1="320" x2="610" y2="268"/><text class="tk" x="566" y="264">쇄석 150</text>
+        </svg></div>
+        <div class="drawing scroll"><svg viewBox="0 0 700 440" role="img" aria-label="벤치 끝 평면 상세">
+          <defs>
+            <pattern id="rampHatch2" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(90)"><line x1="0" y1="0" x2="0" y2="6" class="rh"/></pattern>
+            <linearGradient id="spillPlan" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="g0"/><stop offset="1" class="g1"/></linearGradient>
+            <pattern id="grass2" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="8" style="fill:var(--lawn)"/><path d="M2 6 l1 -3 M6 7 l-1 -3" style="stroke:var(--d-ink);stroke-width:.4;opacity:.35"/></pattern>
+          </defs>
+          <rect class="sky" x="0" y="0" width="700" height="440"/>
+          <text class="tm" x="16" y="20">벤치 끝 평면 상세 · 약 1:25 · 단위 mm · 경사로 진입부 기준</text>
+          <rect x="30" y="40" width="640" height="72" style="fill:url(#grass2);stroke:var(--d-ink);stroke-width:.8"/>
+          <rect class="conc" x="30" y="112" width="640" height="24"/>
+          <rect class="pave" x="30" y="136" width="640" height="258" style="opacity:.55"/>
+          <path id="spillArea" class="glowcone" fill="url(#spillPlan)" d=""/>
+          <path id="seatPlan" class="wood" d=""/>
+          <path id="ledPlan" fill="none" style="stroke:var(--glow);stroke-width:2.5" d=""/>
+          <rect x="378" y="40" width="292" height="240" style="fill:var(--d-bg)"/>
+          <rect x="378" y="40" width="292" height="240" style="fill:url(#rampHatch2);stroke:var(--d-ink);stroke-width:.8"/>
+          <rect class="conc" x="372" y="40" width="6" height="96"/>
+          <line class="ext" x1="30" y1="298" x2="670" y2="298"/>
+          <path d="M 524 70 L 524 262 M 517 252 L 524 262 L 531 252" style="stroke:var(--d-ink);stroke-width:1.2;fill:none"/>
+          <text class="tk" x="534" y="176" style="paint-order:stroke;stroke:var(--d-bg);stroke-width:3">경사로 1:12</text>
+          <text class="tm" x="534" y="192" style="paint-order:stroke;stroke:var(--d-bg);stroke-width:3">잔디에서 보행대로 내려옴</text>
+          <text class="tm" x="664" y="56" text-anchor="end" style="paint-order:stroke;stroke:var(--d-bg);stroke-width:3">↑ 길이 5,400 중 일부 (도면 밖 잔디까지)</text>
+          <text class="tm" x="384" y="128" style="paint-order:stroke;stroke:var(--d-bg);stroke-width:3">옆벽 · 잔디를 깎은 면</text>
+          <text class="tm" x="40" y="320">벤치존 1,350</text>
+          <text class="tk" x="40" y="380">보행대</text>
+          <line class="dim" x1="234" y1="420" x2="378" y2="420"/><line class="dim" x1="229" y1="425" x2="239" y2="415"/><line class="dim" x1="373" y1="425" x2="383" y2="415"/>
+          <text class="t" x="306" y="414" text-anchor="middle">곡선 구간 1,200</text>
+          <line class="dim" x1="378" y1="420" x2="670" y2="420"/>
+          <text class="t" x="524" y="414" text-anchor="middle">경사로 진입 폭 5,500 →</text>
+          <line class="ext" x1="234" y1="136" x2="234" y2="424"/><line class="ext" x1="378" y1="136" x2="378" y2="424"/>
+          <line class="ld" x1="150" y1="170" x2="150" y2="255"/><text class="tk" x="154" y="268">좌판 돌출 500 (일정 구간)</text>
+          <line class="ld" x1="330" y1="146" x2="330" y2="88"/><text class="tk" x="326" y="92" text-anchor="end" style="paint-order:stroke;stroke:var(--lawn);stroke-width:3">좌판 앞선이 S곡선으로 벽선에 접하며 끝남</text>
+          <line class="ld" x1="270" y1="174" x2="300" y2="246"/><text class="tk" x="250" y="258" style="paint-order:stroke;stroke:var(--d-bg);stroke-width:3">LED도 곡선을 따라가다 사라짐</text>
+          <text class="tm" x="40" y="104">잔디 · 좌판 상면과 같은 높이</text>
+          <line class="ld" x1="60" y1="124" x2="60" y2="70"/><text class="tk" x="64" y="66" text-anchor="start" style="paint-order:stroke;stroke:var(--lawn);stroke-width:3">옹벽 캡 200 (좌판 뒤는 같은 폭으로 이어짐)</text>
+        </svg></div>
+        <div class="pair">
+          <div>
+            <span class="lab">b · 점 · 가구타워</span>
+            <h4>오브제 안에서 새는 빛</h4>
+            <p>선반판 속 상시 조명을 수납된 가구가 가리고, 가구가 빠지면 드러난다. 빛이 위치를 알린다.</p>
+          </div>
+          <div>
+            <span class="lab">c · 선 · 음각 벤치</span>
+            <h4>땅 틈에서 새는 빛</h4>
+            <p>좌판과 앞턱이 광원을 가리고 바닥만 밝힌다. 빛이 112 m의 길을 이어 그린다.</p>
+          </div>
+        </div>
+        <p class="ctl-note">공통: 같은 목재, 약간 노란 흰빛. 색온도 약 3000K는 사용자 서술을 수치로 옮긴 값이다.<span class="tag">추정</span></p>
+      </div>
+    </div>
+
+    <div class="band-sec">
+      <h3>평면 리듬 · 벤치를 끊는 자리에서 잔디 쪽으로 경사로</h3>
+      <div class="drawing scroll"><svg viewBox="0 0 900 150" role="img" aria-label="선형광장 평면 리듬">
+        <defs>
+          <pattern id="rampHatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(90)"><line x1="0" y1="0" x2="0" y2="5" class="rh"/></pattern>
+        </defs>
+        <rect class="sky" x="0" y="0" width="900" height="150"/>
+        <g id="planG"></g>
+      </svg></div>
+      <p class="ctl-note">경사로를 길 방향이 아니라 길을 가로지르게 둔다. 좌판이 끊기는 5.5 m 폭의 긴 변이 잔디 쪽 진입면이 되고, 1:12로 5.4 m를 내려가 보행대에 바로 닿는다. 경사로는 좌판 뒤 잔디를 파고 들어가므로 보행대 4.0 m는 평탄하게 남고, 오르내린 사람이 벤치 끝을 정면으로 만나지 않아 참을 따로 두지 않는다. 벤치가 끊기는 길이는 경사로 한 곳당 5.5 m. 경사로 위치와 개수는 예시다.<span class="tag">예시</span></p>
+      <p class="ctl-note">근거: 장애인등편의법 시행규칙의 경사로 기준(유효폭 1.2 m 이상, 시작·끝·참에 1.5×1.5 m 이상 활동공간)으로 알고 있으나 원문 대조 전이다. 폭 5.5 m는 유효폭을 넉넉히 넘고, 시작은 잔디, 끝은 보행대(4.0 m)로 열려 있어 활동공간을 확보한다고 보았다.<span class="tag">확인 필요</span></p>
+    </div>
+
+    <div class="band-sec">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+        <h3>렌더 · 단면 투시와 아이소 상상도</h3>
+        <div class="seg" role="group" aria-label="인물 표현" id="figSwitch" hidden>
+          <button type="button" id="btnReal" aria-pressed="true">실사형 인물</button>
+          <button type="button" id="btnMan" aria-pressed="false">마네킹</button>
+        </div>
+      </div>
+      <div class="renders">
+        <figure class="render" style="margin:0">
+          <div class="frame" id="frameSec"><canvas id="cvSec" aria-label="단면 투시 렌더"></canvas></div>
+          <figcaption class="cap"><b>단면 투시</b><span>절단면에서 길 방향으로 본 모습. 횡단면과 같은 치수</span></figcaption>
+        </figure>
+        <figure class="render" style="margin:0">
+          <div class="frame" id="frameIso"><canvas id="cvIso" tabindex="0" aria-label="아이소 상상도 렌더. 좌우로 끌어 회전"></canvas><span class="hint">좌우로 끌어 회전</span></div>
+          <figcaption class="cap"><b>아이소 상상도</b><span>앉기, 걷기, 잔디에 눕기, 경사로 진입</span></figcaption>
+        </figure>
+      </div>
+      <p class="ctl-note">사진이 아니라 같은 치수로 만든 3D 모델의 실시간 렌더다. 실사형 인물은 three.js 예제에 포함된 Mixamo 캐릭터 'Michelle' 한 명을 자세·키·하의 색만 바꿔 반복 배치한 것이라 얼굴과 머리 모양이 모두 같다. 경사로 양옆은 잔디를 깎은 낮은 옹벽(최고 0.45 m)으로 막았고, 손스침 필요 여부는 아직 정하지 않았다.<span class="tag">미정</span></p>
+    </div>
+  </section>
+
+  <!-- C-04 -->
+  <section class="sheet" id="material" aria-labelledby="h-c04">
+    <div class="sheet-head">
+      <span class="code">C-04</span>
+      <h2 id="h-c04">재질 · 경화 흙포장</h2>
+      <span class="claim">잔디를 걷어낸 땅의 속살을 바닥으로 쓴다</span>
+    </div>
+    <div style="padding:18px 20px 20px;display:flex;flex-direction:column;gap:20px">
+      <div class="matgrid">
+        <div class="swatch">
+          <svg viewBox="0 0 400 200" preserveAspectRatio="none" aria-hidden="true">
+            <defs><filter id="n1"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="3"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .55 0"/></filter>
+            <filter id="n1b"><feTurbulence type="fractalNoise" baseFrequency=".05" numOctaves="2" seed="9"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 .9  0 0 0 0 .75  0 0 0 .25 -.05"/></filter></defs>
+            <rect width="400" height="200" style="fill:var(--soil)"/>
+            <rect width="400" height="200" filter="url(#n1b)"/>
+            <rect width="400" height="200" filter="url(#n1)"/>
+          </svg>
+          <span class="verdict">확정</span>
+        </div>
+        <div class="spec">
+          <div class="layers" aria-label="포장 단면 구성">
+            <div><span>표층</span><span>경화 흙포장 (마사토 + 고화제)</span><span class="n">75</span></div>
+            <div><span>기층</span><span>쇄석 다짐</span><span class="n">150</span></div>
+            <div><span>노상</span><span>원지반 다짐</span><span class="n">—</span></div>
+          </div>
+          <dl>
+            <dt>개념</dt><dd>깎았다는 사실이 바닥색으로 드러난다. 잔디 면과 같은 땅에서 나온 재료로 읽힌다.</dd>
+            <dt>빛</dt><dd>무광이라 간접등이 점으로 비치지 않고 넓게 번진다. 야간에 좌판 아래에서 바닥으로 흘러나오는 빛의 띠가 이 재질에서 가장 부드럽다.</dd>
+            <dt>배수</dt><dd>홈이 집수로가 되므로 횡단경사 1~2%로 좌판 아래 트렌치에 모은다. 표면 유출이 길게 흐르면 침식이 생기므로 트렌치 간격과 유입구 상세가 필요하다.</dd>
+            <dt>유지</dt><dd>파손 시 같은 재료로 부분 보수가 가능하다는 점이 장점으로 알려져 있다.<span class="tag">확인 필요</span></dd>
+            <dt>한계</dt><dd>많은 통행량에서의 내구성, 고화제 종류에 따른 시공 후 색 변화는 사례 대조 전이다.<span class="tag">불확실</span></dd>
+          </dl>
+          <p class="ctl-note">두께 75/150은 공원 보행로 일반 단면을 가정한 제안치다.<span class="tag">제안치</span></p>
+        </div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <h3 style="font-size:14px">모형 표현 · 축척별 치수</h3>
+        <div class="tablewrap"><table>
+          <thead><tr><th>축척</th><th>단차 450</th><th>바닥 폭 6.7 m</th><th>연장 112 m</th><th>바닥 표현</th></tr></thead>
+          <tbody>
+            <tr><td class="num">1:100</td><td class="num">4.5 mm</td><td class="num">67 mm</td><td class="num">1,120 mm</td><td>고운 모래를 묽은 목공풀로 고정. 좌판·앞턱은 별도 부재, LED 띠 삽입 가능</td></tr>
+            <tr><td class="num">1:200</td><td class="num">2.25 mm</td><td class="num">33.5 mm</td><td class="num">560 mm</td><td>2 mm 보드 한 장 ≈ 단차. 바닥은 모래 텍스처, 좌판은 0.5 mm 목재 시트</td></tr>
+            <tr><td class="num">1:500</td><td class="num">0.9 mm</td><td class="num">13.4 mm</td><td class="num">224 mm</td><td>1 mm 보드 한 장 ≈ 단차. 코르크 띠로 잔디와 색 대비</td></tr>
+          </tbody>
+        </table></div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="notes">
+    <h3>근거와 불확실성</h3>
+    <div class="cols">
+      <div>
+        <h4>동선 조합 (C-01)</h4>
+        <ul>
+          <li>축척은 지도 좌표로 맞춘 추정값(1px ≈ 0.66 m, ±15%)이고, 잔디 경계는 위성 이미지 판독이다. 메인 길이와 연결부 수치도 이 축척을 따른다.</li>
+          <li>고저차를 확보하지 못해 메인 바닥 1/18 경사 충족 여부는 확인 전이다.</li>
+          <li>희망선 확정형의 선은 관찰 전 예측이다. 근거 이론은 일반적으로 알려진 내용 기준이다.</li>
+        </ul>
+      </div>
+      <div>
+        <h4>단면 (C-02~04)</h4>
+        <ul>
+          <li>112 m는 나홀로나무 ↔ 큰 파빌리온 서측 끝 직선거리(C단계 진입동선 데이터, 지도 판독 기반).</li>
+          <li>폭은 보행 인원·관리차량 기준의 추정값. 루트별 실제 이용량은 미확보.</li>
+          <li>보행 용량(HCM LOS), 경사로 유효폭 1.2 m, 색온도 3000K는 원문 또는 실측 대조 전.</li>
+          <li>경화 흙포장의 고통행 내구성과 색 변화는 시공 사례 확인 필요.</li>
+        </ul>
+      </div>
+    </div>
+  </footer>
+</div>
+
+<script src="route-data.js"></script>
+<script>
+{ /* 연결부: 고른 메인 + 보행대 폭 → 머리말과 연결부 수치 */
+  let cur={m:'M0',s:'A0'};
+  const $=id=>document.getElementById(id);
+  const fmt=n=>Math.round(n).toLocaleString('ko-KR');
+  function upd(){
+    const m=D.mains[cur.m]; if(!m) return;
+    const wIn=$('w'); const w=wIn?(parseFloat(wIn.value)||4):4, width=w+2.7;
+    $('metaMain').textContent=m.name; $('metaLen').textContent=m.len+' m';
+    $('hName').textContent=m.name+' ('+m.len+' m)';
+    $('hLen').innerHTML=fmt(m.len)+'<small> m</small>';
+    $('hW').innerHTML=width.toFixed(2)+'<small> m</small>';
+    $('hVol').innerHTML=fmt(m.len*width*0.45)+'<small> ㎥</small>';
+    $('hBench').innerHTML=fmt(m.len*2)+'<small> m</small>';
+  }
+  window.__onRoute=function(st){ cur=st; upd(); };
+  document.addEventListener('input',e=>{ if(e.target&&e.target.id==='w') upd(); });
+}
+</script>
+<script>
+{
+const NS="http://www.w3.org/2000/svg";
+const NODE={W:'--nW',S:'--nS',E:'--nE',N:'--nN'};
+let state={m:'M0',s:'A0'};
+try{const v=JSON.parse(localStorage.getItem('nh-combo')||'null'); if(v&&D.mains[v.m]&&D.subs[v.s]) state=v;}catch(e){}
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function el(t,a,p){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e}
+const pts=l=>l.map(p=>p[0]+','+p[1]).join(' ');
+function dots(n){return '<span class="dots" aria-label="의도 강도 '+n+'">'+[0,1,2].map(i=>'<i class="'+(i<n?'on':'')+'"></i>').join('')+'</span>'}
+function line(g,l,a){return el('polyline',Object.assign({points:pts(l),fill:'none','stroke-linecap':'round','stroke-linejoin':'round'},a),g)}
+function draw(){
+  const svg=document.getElementById('map'); svg.innerHTML='';
+  const m=D.mains[state.m], s=D.subs[state.s], c=D.combos[state.m+'_'+state.s];
+  el('image',{href:IMG,x:60,y:40,width:780,height:875},svg);
+  const g=el('g',{},svg);
+  // S observation wedge
+  if(!m.usesS){el('polygon',{points:pts(D.wedge),fill:css('--nS'),'fill-opacity':.16,stroke:css('--nS'),'stroke-opacity':.5,'stroke-dasharray':'4 4'},g);
+    const t=el('text',{x:548,y:735,'font-size':13,fill:'#fff','font-weight':600},g); t.textContent='S 관찰 구간'}
+  // tree field ring
+  el('circle',{cx:D.tree[0],cy:D.tree[1],r:D.treeR,fill:'none',stroke:'#fff','stroke-opacity':.55,'stroke-dasharray':'5 6','stroke-width':1.5},g);
+  // risk regions
+  const risk=css('--risk');
+  const defs=el('defs',{},svg); const pat=el('pattern',{id:'rhatch',width:7,height:7,patternUnits:'userSpaceOnUse',patternTransform:'rotate(45)'},defs);
+  el('rect',{width:7,height:7,fill:risk,'fill-opacity':.18},pat); el('line',{x1:0,y1:0,x2:0,y2:7,stroke:risk,'stroke-width':3,'stroke-opacity':.85},pat);
+  c.bad.forEach(b=>{el('path',{d:b.d,fill:'url(#rhatch)',stroke:risk,'stroke-width':2.2,'fill-rule':'evenodd'},g)});
+  // subs
+  const subCol=css('--turf'), subDark=css('--turfdark');
+  c.sub.forEach(l=>{ if(s.pred){line(g,l,{stroke:subCol,'stroke-width':4,'stroke-dasharray':'8 7'})} else {line(g,l,{stroke:subDark,'stroke-width':8,'stroke-opacity':.55});line(g,l,{stroke:subCol,'stroke-width':4.5})} });
+  c.con.forEach(l=>line(g,l,{stroke:subCol,'stroke-width':3,'stroke-dasharray':'4 5'}));
+  // main
+  const cut=css('--cut'), core=css('--cutcore'), edge=css('--cutedge');
+  m.thru.forEach(l=>line(g,l,{stroke:core,'stroke-width':6,'stroke-dasharray':'9 6'}));
+  m.lines.forEach(l=>{line(g,l,{stroke:edge,'stroke-width':14,'stroke-opacity':.85});line(g,l,{stroke:cut,'stroke-width':10});line(g,l,{stroke:core,'stroke-width':5});line(g,l,{stroke:'#FFE6A0','stroke-width':1.6,'stroke-dasharray':'0.1 9'})});
+  // common segment outline
+  line(g,D.core,{stroke:'#fff','stroke-width':20,'stroke-opacity':.22});
+  // pockets
+  el('circle',{cx:D.tp[0],cy:D.tp[1],r:15,fill:core,stroke:edge,'stroke-width':2},g);
+  el('circle',{cx:D.pv[0],cy:D.pv[1],r:12,fill:core,stroke:edge,'stroke-width':2},g);
+  // tree
+  el('circle',{cx:D.tree[0],cy:D.tree[1],r:7,fill:'#2E7A3C',stroke:'#fff','stroke-width':2.5},g);
+  // nodes
+  for(const k in D.nodes){const p=D.nodes[k];
+    el('circle',{cx:p[0],cy:p[1],r:11,fill:'#fff',stroke:css(NODE[k]),'stroke-width':3.5},g);
+    const t=el('text',{x:p[0],y:p[1]+4.5,'text-anchor':'middle','font-size':12,'font-weight':700,fill:css(NODE[k])},g);t.textContent=k}
+  c.bad.forEach(b=>{const tmp=el('path',{d:b.d},g); const bb=tmp.getBBox(); tmp.remove();
+    const t=el('text',{x:bb.x+bb.width/2,y:bb.y+bb.height/2+4,'text-anchor':'middle','font-size':b.k==='iso'?15:11,'font-weight':700,fill:'#fff',stroke:risk,'stroke-width':3,'paint-order':'stroke'},g);
+    t.textContent=b.k==='iso'?'고립 '+(b.a/10000).toFixed(1)+'ha':(b.k==='thin'?'좁은 띠':'작은 조각')+' '+b.a+'㎡'});
+  const lab=el('text',{x:452,y:600,'font-size':12,fill:'#fff','font-weight':600},g); lab.textContent='나무 포켓';
+}
+function opts(){
+  const mo=document.getElementById('mainOpts'), so=document.getElementById('subOpts');
+  mo.innerHTML=Object.entries(D.mains).map(([k,v])=>`<button type="button" class="opt" id="opt-${k}" data-m="${k}" aria-pressed="${k===state.m}"><span class="top"><span class="oname">${v.name}</span>${dots(v.intent)}</span><span class="ocode">${k} · ${v.len} m</span><span class="otrade">${v.tradeoff}</span></button>`).join('');
+  so.innerHTML=Object.entries(D.subs).map(([k,v])=>`<button type="button" class="opt" id="opt-${k}" data-s="${k}" aria-pressed="${k===state.s}"><span class="top"><span class="oname">${v.name}</span>${dots(v.intent)}</span><span class="ocode">${k==='none'?'—':k}</span><span class="otrade">${v.tradeoff}</span></button>`).join('');
+}
+function summary(){
+  const m=D.mains[state.m], s=D.subs[state.s], c=D.combos[state.m+'_'+state.s];
+  document.getElementById('sumTitle').textContent=m.name+' + '+s.name;
+  const ib=document.getElementById('intentbar'); let h='';
+  for(let i=0;i<6;i++) h+='<b class="'+(i<m.intent?'m':(i<m.intent+s.intent?'s':''))+'"></b>';
+  ib.innerHTML=h+'<span style="font-size:12px;color:var(--muted);margin-left:6px">의도 강도 합 '+(m.intent+s.intent)+' / 6</span>';
+  const st=[
+    ['메인 길이',m.len+'m','땅을 깎는 구간'],
+    ['서브 길이',c.sublen+'m','자동 연결 포함'],
+    ['30m 안에 길',c.p30+'%','둘레길만 '+D.base.p30+'%'],
+    ['가장 먼 자리',c.max+'m','평균 '+c.mean+'m'],
+    ['깎은 선이 나눈 잔디',c.hard+'장','최대 조각 '+c.hardmax+'%'],
+    ['길로 보이는 조각',c.vis+'개','최대 조각 '+c.vismax+'%'],
+    ['단절·고립 땅',c.badN?c.badN+'곳':'없음',c.badN?'약 '+c.badA.toLocaleString()+'㎡':'기준 이하 조각 없음',c.badN>0],
+  ];
+  document.getElementById('stats').innerHTML=st.map(a=>`<div class="stat${a[3]?' bad':''}"><span class="k">${a[0]}</span><span class="v">${a[1]}</span><span class="d">${a[2]}</span></div>`).join('');
+  document.getElementById('basis').innerHTML=`<div><div class="lab m">메인 근거 · ${m.name}</div><p>${m.basis}</p></div><div><div class="lab s">서브 근거 · ${s.name}</div><p>${s.basis}</p></div>`+(c.badN?`<div class="riskline"><div class="lab" style="color:var(--risk)">단절·고립 땅</div><p>${c.bad.some(b=>b.k==='iso')?'깎은 메인이 사방을 둘러싸 둘레길로 바로 나갈 수 없는 땅이 생깁니다. 들어가려면 0.45m 단을 넘어야 합니다. ':''}${c.bad.some(b=>b.k!=='iso')?'길 사이에 끼어 돗자리 몇 장도 펴기 어려운 작은 조각이나 좁은 띠가 남습니다.':''}</p></div>`:'')+(m.usesS?'<div><div class="lab" style="color:var(--nS)">S 관찰 구간</div><p>이 메인은 남측 꼭짓점(S)을 직접 지나므로 희망선을 지켜보던 S 쐐기 구간이 메인에 흡수됩니다.</p></div>':'');
+}
+function matrix(){
+  const t=document.getElementById('mx'); const sk=Object.keys(D.subs);
+  let h='<thead><tr><th></th>'+sk.map(k=>`<th>${D.subs[k].name}</th>`).join('')+'</tr></thead><tbody>';
+  for(const mk in D.mains){h+=`<tr><th>${D.mains[mk].name}</th>`;
+    for(const s of sk){const c=D.combos[mk+'_'+s]; const a=Math.max(0,Math.min(1,(c.p30-50)/45));
+      h+=`<td><button type="button" class="${c.badN?'has-risk':''}" id="cell-${mk}-${s}" data-m="${mk}" data-s="${s}" aria-pressed="${mk===state.m&&s===state.s}" style="background:color-mix(in srgb,var(--turf) ${Math.round(a*55)}%,var(--surface))" aria-label="${D.mains[mk].name}, ${D.subs[s].name}: 커버 ${c.p30}%, 최대 조각 ${c.vismax}%${c.badN?', 단절·고립 '+c.badN+'곳':''}"><span class="n">${c.p30}%${c.badN?` <em class="rk" title="단절·고립 ${c.badN}곳">${c.bad.some(b=>b.k==='iso')?'고립':'●'.repeat(Math.min(c.badN,3))}</em>`:''}</span><span class="bar"><i style="width:${c.vismax}%"></i></span></button></td>`}
+    h+='</tr>'}
+  t.innerHTML=h+'</tbody>';
+}
+function sync(){document.querySelectorAll('button[data-m],button[data-s]').forEach(b=>{const on=(b.dataset.m?b.dataset.m===state.m:true)&&(b.dataset.s?b.dataset.s===state.s:true);b.setAttribute('aria-pressed',on)})}
+function render(){draw();summary();sync();if(window.__onRoute)window.__onRoute(state);try{localStorage.setItem('nh-combo',JSON.stringify(state))}catch(e){}}
+document.addEventListener('click',e=>{const b=e.target.closest('button[data-m],button[data-s]'); if(!b)return;
+  if(b.dataset.m)state.m=b.dataset.m; if(b.dataset.s)state.s=b.dataset.s; render();});
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',draw);
+new MutationObserver(draw).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+opts();matrix();render();
+}
+</script>
+<script>
+/* ---------- 2D 도면 ---------- */
+(function(){
+  var S=80, VW=900, CM=S/100;
+  function f(n){return Math.round(n*10)/10;}
+  function pts(a){return a.map(function(p){return p[0]+','+p[1];}).join(' L ');}
+  function mirrorOutline(half){
+    var right=half.slice().reverse().map(function(p){return [-p[0],p[1]];});
+    return 'M '+pts(half)+' L '+pts(right)+' Z';
+  }
+  var MALE=[[-5,-150],[-6,-145],[-15,-143],[-21,-139],[-23,-130],[-24,-110],[-25,-92],[-25,-80],[-22,-75],[-19,-78],[-19,-92],[-18,-110],[-17,-118],[-16,-104],[-15,-94],[-17,-86],[-16,-56],[-14,-20],[-14,-6],[-18,-2],[-18,0],[-6,0],[-6,-6],[-5,-22],[-5,-56],[-2,-82],[0,-84]];
+  var FEM=[[-4.5,-148],[-5.5,-143],[-13,-141],[-18.5,-137],[-20,-128],[-21,-109],[-22,-93],[-22,-81],[-19.5,-77],[-17,-80],[-16.5,-93],[-16,-109],[-15,-117],[-13.5,-103],[-14,-95],[-17,-87],[-22,-57],[-12,-57],[-11,-20],[-11,-6],[-15,-2],[-15,0],[-5,0],[-5,-6],[-4.5,-22],[-4.5,-57],[0,-57]];
+  var dMale=mirrorOutline(MALE), dFem=mirrorOutline(FEM);
+  function standing(type,cx,base,h,cls){
+    var k=CM*h/1.75, g='<g transform="translate('+f(cx)+','+f(base)+') scale('+k.toFixed(4)+')">';
+    if(type==='f'){
+      g+='<path class="'+cls+'" d="M -10,-162 Q -14,-146 -13,-136 L 13,-136 Q 14,-146 10,-162 Z"/>';
+      g+='<path class="'+cls+'" d="'+dFem+'"/>';
+      g+='<ellipse class="'+cls+'" cx="0" cy="-160" rx="9" ry="11.5"/>';
+    } else if(type==='c'){
+      g+='<path class="'+cls+'" d="'+dMale+'"/>';
+      g+='<ellipse class="'+cls+'" cx="0" cy="-161" rx="12" ry="14"/>';
+    } else {
+      g+='<path class="'+cls+'" d="'+dMale+'"/>';
+      g+='<ellipse class="'+cls+'" cx="0" cy="-161.5" rx="9.5" ry="11.5"/>';
+      if(type==='mb'){ g+='<path class="'+cls+'" d="M -23,-80 L -23,-84 M -31,-80 L -20,-80 L -19,-50 L -32,-50 Z"/>'; }
+    }
+    return g+'</g>';
+  }
+  function seated(x,y,dir,cls){
+    var k=CM, sx=dir*k;
+    return '<g transform="translate('+f(x)+','+f(y)+') scale('+sx.toFixed(4)+','+k.toFixed(4)+')">'+
+      '<path class="'+cls+'" d="M -42,0 C -45,-14 -44,-34 -41,-48 L -38,-60 C -36,-66 -32,-68 -28,-68 L -27,-71 L -21,-71 L -20,-67 C -16,-64 -15,-58 -15,-50 L -15,-36 C -15,-28 -15,-22 -12,-19 L 10,-18 C 16,-18 19,-14 18,-8 L 16,38 C 16,41 18,42 24,42 L 27,43 L 27,45 L 9,45 L 8,40 L 6,-1 Z"/>'+
+      '<path class="'+cls+'" d="M -31,-63 L -33,-38 C -33,-31 -29,-28 -24,-27 L -3,-24 C 0,-23 0,-19 -3,-19 L -26,-20 C -36,-21 -39,-28 -39,-37 L -37,-63 Z"/>'+
+      '<ellipse class="'+cls+'" cx="-23" cy="-82" rx="9.5" ry="11"/></g>';
+  }
+  function lying(x,y,cls){
+    var k=CM;
+    return '<g transform="translate('+f(x)+','+f(y)+') scale('+k.toFixed(4)+')">'+
+      '<path class="sil2" d="M 96,-9 L 150,-8 L 158,-15 L 162,-13 L 158,0 L 98,0 Z"/>'+
+      '<path class="'+cls+'" d="M 20,-4 L 22,-15 C 30,-21 40,-21 50,-19 L 78,-15 L 96,-15 L 118,-40 C 122,-44 127,-42 127,-37 L 142,-6 L 153,-3 L 153,0 L 132,0 L 118,-24 L 100,0 L 20,0 Z"/>'+
+      '<path class="'+cls+'" d="M 30,-14 L 62,-17 L 66,-12 L 32,-8 Z"/>'+
+      '<circle class="'+cls+'" cx="11" cy="-11" r="10.5"/></g>';
+  }
+  function section(w){
+    var bz=1.35, lawn=1.8, seat=0.5, H=0.45;
+    var total=lawn*2+bz*2+w, off=(VW-total*S)/2;
+    function X(m){return off+m*S;}
+    var G=232, F=G+H*S, B=350;
+    var x0=X(0), xWL=X(lawn), xSL=X(lawn+seat), xWkL=X(lawn+bz), xWkR=X(lawn+bz+w),
+        xSR=X(lawn+bz+w+bz-seat), xWR=X(lawn+2*bz+w), xE=X(total);
+    var s='<defs><pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="7" class="hl"/></pattern>'+
+       '<pattern id="gravel" width="10" height="10" patternUnits="userSpaceOnUse"><circle cx="2" cy="3" r="1.2" class="gv"/><circle cx="7" cy="7" r="1" class="gv"/></pattern>'+
+       '<linearGradient id="glow" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="g0"/><stop offset="1" class="g1"/></linearGradient></defs>';
+    s+='<rect class="sky" x="0" y="0" width="'+VW+'" height="392"/>';
+    s+='<rect class="earth" x="'+f(x0)+'" y="'+G+'" width="'+f(xWL-16-x0)+'" height="'+(B-G)+'"/>';
+    s+='<rect class="earth" x="'+f(xWR+16)+'" y="'+G+'" width="'+f(xE-xWR-16)+'" height="'+(B-G)+'"/>';
+    s+='<rect class="earth" x="'+f(xWL-16)+'" y="'+(F+20)+'" width="'+f(xWR-xWL+32)+'" height="'+(B-F-20)+'"/>';
+    s+='<rect class="base" x="'+f(xWL)+'" y="'+(F+8)+'" width="'+f(xWR-xWL)+'" height="12"/>';
+    s+='<rect class="pave" x="'+f(xWL)+'" y="'+F+'" width="'+f(xWR-xWL)+'" height="8"/>';
+    s+='<rect class="conc" x="'+f(xWL-16)+'" y="'+(G+5)+'" width="16" height="'+(F+20-G-5)+'"/>';
+    s+='<rect class="conc" x="'+f(xWR)+'" y="'+(G+5)+'" width="16" height="'+(F+20-G-5)+'"/>';
+    s+='<rect class="lawn" x="'+f(x0)+'" y="'+(G-3)+'" width="'+f(xWL-16-x0)+'" height="4"/>';
+    s+='<rect class="lawn" x="'+f(xWR+16)+'" y="'+(G-3)+'" width="'+f(xE-xWR-16)+'" height="4"/>';
+    s+='<rect class="trench" x="'+f(xWL+3)+'" y="'+F+'" width="16" height="11"/><line class="grate" x1="'+f(xWL+3)+'" y1="'+(F+1)+'" x2="'+f(xWL+19)+'" y2="'+(F+1)+'"/>';
+    s+='<rect class="trench" x="'+f(xWR-19)+'" y="'+F+'" width="16" height="11"/><line class="grate" x1="'+f(xWR-19)+'" y1="'+(F+1)+'" x2="'+f(xWR-3)+'" y2="'+(F+1)+'"/>';
+    s+='<polygon class="glowcone" fill="url(#glow)" points="'+f(xSL-10)+','+(G+7)+' '+f(xSL+0.9*S)+','+F+' '+f(xWL)+','+F+'"/>';
+    s+='<polygon class="glowcone" fill="url(#glow)" points="'+f(xSR+10)+','+(G+7)+' '+f(xWR)+','+F+' '+f(xSR-0.9*S)+','+F+'"/>';
+    s+='<ellipse class="spill" cx="'+f((xWL+xSL+0.9*S)/2)+'" cy="'+F+'" rx="'+f((xSL+0.9*S-xWL)/2)+'" ry="3"/>';
+    s+='<ellipse class="spill" cx="'+f((xWR+xSR-0.9*S)/2)+'" cy="'+F+'" rx="'+f((xWR-xSR+0.9*S)/2)+'" ry="3"/>';
+    s+='<rect class="wood" x="'+f(xWL-16)+'" y="'+G+'" width="'+f(xSL-xWL+16)+'" height="5"/>';
+    s+='<rect class="wood" x="'+f(xSL-3)+'" y="'+(G+5)+'" width="3" height="5"/>';
+    s+='<rect class="led" x="'+f(xSL-11)+'" y="'+(G+5)+'" width="6" height="2.5"/>';
+    s+='<rect class="wood" x="'+f(xSR)+'" y="'+G+'" width="'+f(xWR+16-xSR)+'" height="5"/>';
+    s+='<rect class="wood" x="'+f(xSR)+'" y="'+(G+5)+'" width="3" height="5"/>';
+    s+='<rect class="led" x="'+f(xSR+5)+'" y="'+(G+5)+'" width="6" height="2.5"/>';
+    // people
+    s+=seated(xSL,G,1,'sil');
+    s+=lying(xWR+22,G-1,'sil');
+    var n=Math.floor(w/0.75+1e-9), sp=w/n;
+    var cast=[['m',1.76,'sil'],['f',1.63,'sil2'],['c',1.18,'sil'],['mb',1.80,'sil2'],['f',1.68,'sil'],['m',1.72,'sil2']];
+    for(var i=0;i<n;i++){ var c=cast[i%cast.length]; s+=standing(c[0],X(lawn+bz+sp*(i+0.5)),F,c[1],c[2]); }
+    function dimH(xa,xb,y){
+      return '<line class="dim" x1="'+f(xa)+'" y1="'+y+'" x2="'+f(xb)+'" y2="'+y+'"/>'+
+        '<line class="dim" x1="'+f(xa-5)+'" y1="'+(y+5)+'" x2="'+f(xa+5)+'" y2="'+(y-5)+'"/>'+
+        '<line class="dim" x1="'+f(xb-5)+'" y1="'+(y+5)+'" x2="'+f(xb+5)+'" y2="'+(y-5)+'"/>';
+    }
+    s+=dimH(xWL,xWR,26)+'<text class="t" text-anchor="middle" x="'+f((xWL+xWR)/2)+'" y="19">바닥 폭 '+(bz*2+w).toFixed(2)+' m</text>';
+    s+=dimH(xWL,xWkL,56)+dimH(xWkL,xWkR,56)+dimH(xWkR,xWR,56);
+    s+='<text class="t" text-anchor="middle" x="'+f((xWL+xWkL)/2)+'" y="50">벤치존 1.35</text>';
+    s+='<text class="t" text-anchor="middle" x="'+f((xWkL+xWkR)/2)+'" y="50">보행대 '+w.toFixed(2)+'</text>';
+    s+='<text class="t" text-anchor="middle" x="'+f((xWkR+xWR)/2)+'" y="50">벤치존 1.35</text>';
+    [xWL,xWR].forEach(function(x){ s+='<line class="ext" x1="'+f(x)+'" y1="26" x2="'+f(x)+'" y2="'+(G-4)+'"/>'; });
+    [xWkL,xWkR].forEach(function(x){ s+='<line class="ext" x1="'+f(x)+'" y1="56" x2="'+f(x)+'" y2="'+(F-150)+'"/>'; });
+    var xd=(xWkR+xSR)/2;
+    s+='<line class="ext" x1="'+f(xSR)+'" y1="'+G+'" x2="'+f(xd-8)+'" y2="'+G+'"/>';
+    s+='<line class="dim" x1="'+f(xd)+'" y1="'+G+'" x2="'+f(xd)+'" y2="'+F+'"/>';
+    s+='<line class="dim" x1="'+f(xd-5)+'" y1="'+(G+5)+'" x2="'+f(xd+5)+'" y2="'+(G-5)+'"/>';
+    s+='<line class="dim" x1="'+f(xd-5)+'" y1="'+(F+5)+'" x2="'+f(xd+5)+'" y2="'+(F-5)+'"/>';
+    s+='<text class="t" text-anchor="end" x="'+f(xd-4)+'" y="'+(G+21)+'">450</text>';
+    s+='<text class="tk" x="'+f(x0+4)+'" y="'+(G-16)+'">잔디 0~4% · 펼침</text>';
+    s+='<line class="ld" x1="'+f(xWL+11)+'" y1="'+(F+6)+'" x2="'+f(xWL+11)+'" y2="364"/><text class="tk" x="'+f(xWL+11)+'" y="378" text-anchor="middle">조명 + 배수 (33%↑ 구조)</text>';
+    var xc=(xWkL+xWkR)/2;
+    s+='<line class="ld" x1="'+f(xc)+'" y1="'+(F+4)+'" x2="'+f(xc)+'" y2="364"/><text class="tk" x="'+f(xc)+'" y="378" text-anchor="middle">경화 흙포장 / 쇄석 기층 · 횡단경사 1~2%</text>';
+    s+='<line class="ld" x1="'+f(xWR+8)+'" y1="'+(G+60)+'" x2="'+f(xWR+8)+'" y2="364"/><text class="tk" x="'+f(Math.min(xWR+8,VW-60))+'" y="378" text-anchor="middle">옹벽</text>';
+    return s;
+  }
+  function plan(){
+    var L=112, s=7.4, x0=34, y0=50, Wm=6.7, bz=1.35, H=Wm*s, b=bz*s;
+    function X(m){return x0+m*s;}
+    var g='';
+    g+='<circle class="tree" cx="'+(x0-14)+'" cy="'+(y0+H/2)+'" r="12"/><text class="tk" x="'+(x0-26)+'" y="'+(y0+H+30)+'">나홀로나무</text>';
+    g+='<rect class="pav" x="'+(X(L)+4)+'" y="'+(y0-14)+'" width="22" height="'+(H+28)+'"/><text class="tk" x="'+(X(L)-44)+'" y="'+(y0+H+30)+'">큰 파빌리온</text>';
+    g+='<rect class="band" x="'+X(0)+'" y="'+y0+'" width="'+(L*s)+'" height="'+H+'"/>';
+    var ramps=[{m:24,side:0},{m:54,side:1},{m:82,side:0}], RL=5.4, RW=5.5;
+    [0,1].forEach(function(side){
+      var y= side===0? y0 : y0+H-b, cur=0;
+      var segs=[], tA=false;
+      ramps.filter(function(r){return r.side===side;}).forEach(function(r){
+        segs.push([cur,r.m,tA,true]); tA=true;
+        var ry= side===0? y0+b-RL*s : y0+H-b, ax=X(r.m)+RW*s/2, a1= side===0? ry+6 : ry+RL*s-6, a2= side===0? y0+b-3 : y0+H-b+3, dd= side===0? 1 : -1;
+        g+='<rect class="ramp" x="'+X(r.m)+'" y="'+ry+'" width="'+(RW*s)+'" height="'+(RL*s)+'"/>';
+        g+='<path d="M '+ax+','+a1+' L '+ax+','+a2+' M '+(ax-3)+','+(a2-4*dd)+' L '+ax+','+a2+' L '+(ax+3)+','+(a2-4*dd)+'" style="fill:none;stroke:var(--d-ink);stroke-width:1"/>';
+        cur=r.m+RW;
+      });
+      segs.push([cur,L,tA,false]);
+      var yo= side===0? y0 : y0+H, dir= side===0? 1 : -1;
+      segs.forEach(function(sg){
+        var a=sg[0], e=sg[1], fr=[], N=40;
+        for(var k=0;k<=N;k++){ var m=a+(e-a)*k/N, t=1;
+          if(sg[2]&&m<a+1.2) t=Math.min(t,(m-a)/1.2); if(sg[3]&&m>e-1.2) t=Math.min(t,(e-m)/1.2);
+          var ez=(1-Math.cos(Math.PI*Math.max(0,Math.min(1,t))))/2; fr.push([X(m), yo+dir*(0.2+0.5*ez)*s]); }
+        var d='M '+X(a)+','+yo+' L '+X(e)+','+yo+' L '+fr.slice().reverse().map(function(q){return q[0].toFixed(1)+','+q[1].toFixed(1);}).join(' L ')+' Z';
+        g+='<path class="bench" d="'+d+'"/>';
+        g+='<path class="benchglow" fill="none" d="M '+fr.map(function(q){return q[0].toFixed(1)+','+(q[1]+dir*1.5).toFixed(1);}).join(' L ')+'"/>';
+      });
+    });
+    ramps.forEach(function(r){
+      var yy= r.side===0? y0-14 : y0+H+30;
+      g+='<text class="tm" x="'+(X(r.m)+RW*s+4)+'" y="'+yy+'">경사로 폭 5.5 · 길이 5.4 (1:12)</text>';
+    });
+    g+='<line class="dim" x1="'+X(0)+'" y1="'+(y0+H+44)+'" x2="'+X(L)+'" y2="'+(y0+H+44)+'"/>';
+    g+='<line class="dim" x1="'+(X(0)-5)+'" y1="'+(y0+H+49)+'" x2="'+(X(0)+5)+'" y2="'+(y0+H+39)+'"/>';
+    g+='<line class="dim" x1="'+(X(L)-5)+'" y1="'+(y0+H+49)+'" x2="'+(X(L)+5)+'" y2="'+(y0+H+39)+'"/>';
+    g+='<text class="t" text-anchor="middle" x="'+X(L/2)+'" y="'+(y0+H+38)+'">약 112 m</text>';
+    g+='<text class="tm" x="'+X(0)+'" y="12">평면 · 벤치(목재) / 경사로(해치, 화살표 = 잔디에서 내려오는 방향) / 보행대(흙포장) · 야간에 벤치 아래 빛의 선</text>';
+    document.getElementById('planG').innerHTML=g;
+  }
+  var sec=document.getElementById('sec'), wIn=document.getElementById('w');
+  function update(){
+    var w=parseFloat(wIn.value)||4;
+    sec.innerHTML=section(w);
+    var tot=(w+2.7).toFixed(2), n=Math.floor(w/0.75+1e-9);
+    document.getElementById('wOut').textContent=w.toFixed(2)+' m';
+    document.getElementById('rTotal').innerHTML=tot+'<small> m</small>';
+    document.getElementById('metaW').textContent=tot+' m';
+    document.getElementById('rN').innerHTML=n+'<small> 명</small>';
+    var car=document.getElementById('rCar');
+    car.textContent= w>=3.5 ? '여유' : (w>=3 ? '빠듯' : '불가');
+    car.className='v '+(w>=3.5?'ok':'warn');
+    document.getElementById('rFlow').innerHTML=Math.round(23*w)+'<small> 인/분</small>';
+  }
+  wIn.addEventListener('input',update);
+  update(); plan();
+
+  (function(){ // bench-end plan detail: seat front from 500 (y=196) back to wall face (y=136) over 1,200 (x 234→378)
+    var x0=30,xs=234,xe=378,yw=136,yf=196,pts=[];
+    for(var x=x0;x<=xe;x+=4){ var t=x<=xs?1:1-(x-xs)/(xe-xs); var e=(1-Math.cos(Math.PI*t))/2; pts.push([x,yw+(yf-yw)*e]); }
+    pts.push([xe,yw]);
+    function P(a){ return a.map(function(q){return q[0].toFixed(1)+','+q[1].toFixed(1);}).join(' L '); }
+    document.getElementById('seatPlan').setAttribute('d','M '+x0+',112 L '+xe+',112 L '+P(pts.slice().reverse())+' Z');
+    var led=pts.map(function(q){ return [q[0],Math.max(yw,q[1]-5)]; });
+    document.getElementById('ledPlan').setAttribute('d','M '+P(led));
+    var sp=pts.map(function(q){ var d=(q[1]-yw)/(yf-yw); return [q[0],q[1]+120*Math.pow(d,0.8)]; });
+    document.getElementById('spillArea').setAttribute('d','M '+P(pts)+' L '+P(sp.slice().reverse())+' Z');
+  })();
+  var root=document.getElementById('root'), bd=document.getElementById('btnDay'), bn=document.getElementById('btnNight');
+  window.__plazaNight=false;
+  function setNight(on){
+    root.classList.toggle('night',on);
+    bd.setAttribute('aria-pressed',String(!on)); bn.setAttribute('aria-pressed',String(on));
+    window.__plazaNight=on;
+    if(window.__plazaRenderNight) window.__plazaRenderNight(on);
+    try{localStorage.setItem('c-plaza-night',on?'1':'0');}catch(e){}
+  }
+  bd.addEventListener('click',function(){setNight(false);});
+  bn.addEventListener('click',function(){setNight(true);});
+  try{ if(localStorage.getItem('c-plaza-night')==='1') setNight(true); }catch(e){}
+})();
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
+<script src="michelle_1.js"></script><script src="michelle_2.js"></script>
+<script>
+/* ---------- 3D 렌더 ---------- */
+(function(){
+  var fSec=document.getElementById('frameSec'), fIso=document.getElementById('frameIso');
+  function fail(){
+    [fSec,fIso].forEach(function(fr){ fr.innerHTML='<div class="fallback">이 브라우저에서 3D 렌더를 불러오지 못했다. WebGL이 켜진 브라우저에서 다시 열어 보자.</div>'; });
+  }
+  if(!window.THREE){ fail(); return; }
+  var T=THREE;
+  var rSec, rIso;
+  try{
+    rSec=new T.WebGLRenderer({canvas:document.getElementById('cvSec'),antialias:true});
+    rIso=new T.WebGLRenderer({canvas:document.getElementById('cvIso'),antialias:true});
+  }catch(e){ fail(); return; }
+  [rSec,rIso].forEach(function(r){
+    r.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+    r.shadowMap.enabled=true; r.shadowMap.type=T.PCFSoftShadowMap;
+    r.outputEncoding=T.sRGBEncoding; r.toneMapping=T.ACESFilmicToneMapping; r.toneMappingExposure=1.0;
+  });
+
+  // seeded random
+  var seed=7; function rnd(){ seed|=0; seed=seed+0x6D2B79F5|0; var t=Math.imul(seed^seed>>>15,1|seed); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }
+  function tex(w,h,draw){ var c=document.createElement('canvas'); c.width=w; c.height=h; draw(c.getContext('2d'),w,h);
+    var t=new T.CanvasTexture(c); t.wrapS=t.wrapT=T.RepeatWrapping; t.encoding=T.sRGBEncoding; t.anisotropy=8; return t; }
+  function speck(ctx,w,h,base,cols,n,size){ ctx.fillStyle=base; ctx.fillRect(0,0,w,h);
+    for(var i=0;i<n;i++){ ctx.globalAlpha=.25+rnd()*.6; ctx.fillStyle=cols[(rnd()*cols.length)|0]; var s=.6+rnd()*size; ctx.fillRect(rnd()*w,rnd()*h,s,s);} ctx.globalAlpha=1; }
+
+  var soilT=tex(512,512,function(c,w,h){ speck(c,w,h,'#b28c64',['#8d6844','#caa67d','#9f7952','#dcc09a','#76573a','#e6d3b4'],30000,2.2); });
+  var grassT=tex(512,512,function(c,w,h){ speck(c,w,h,'#6f8a4e',['#58723c','#86a25f','#4b6332','#9bb46f','#627f45'],14000,1.5);
+    for(var i=0;i<9000;i++){ c.globalAlpha=.35; c.strokeStyle=rnd()<.5?'#86a35c':'#4f6a36'; c.beginPath(); var x=rnd()*w,y=rnd()*h; c.moveTo(x,y); c.lineTo(x+(rnd()-.5)*3,y-3-rnd()*5); c.stroke(); } c.globalAlpha=1; });
+  var woodT=tex(512,512,function(c,w,h){ c.fillStyle='#a8774b'; c.fillRect(0,0,w,h);
+    var pw=w/10; for(var p=0;p<10;p++){ var tone=['#a8774b','#9c6c42','#b3825a','#a2724a'][p%4]; c.fillStyle=tone; c.fillRect(p*pw,0,pw-2,h);
+      for(var g=0;g<14;g++){ c.globalAlpha=.18; c.strokeStyle='#6e4a2c'; c.beginPath(); var x=p*pw+rnd()*pw; c.moveTo(x,0); for(var y=0;y<=h;y+=32){ c.lineTo(x+Math.sin(y*.02+g)*2,y);} c.stroke(); }
+      c.globalAlpha=1; c.fillStyle='#4a321f'; c.fillRect(p*pw+pw-2,0,2,h); } });
+  var concT=tex(256,256,function(c,w,h){ speck(c,w,h,'#bdbeb7',['#a9aaa3','#cfd0c9','#9d9e98'],7000,1.6); });
+  var gratT=tex(128,128,function(c,w,h){ c.fillStyle='#2b2d2e'; c.fillRect(0,0,w,h); c.fillStyle='#55585a'; for(var x=0;x<w;x+=8) c.fillRect(x,0,3,h); });
+  function hatchT(bg,line,step,dots){ return tex(256,256,function(c,w,h){ c.fillStyle=bg; c.fillRect(0,0,w,h); c.strokeStyle=line; c.lineWidth=2;
+    if(dots){ c.fillStyle=line; for(var i=0;i<260;i++){ c.beginPath(); c.arc(rnd()*w,rnd()*h,1.5+rnd()*2.5,0,7); c.fill(); } return; }
+    for(var k=-h;k<w;k+=step){ c.beginPath(); c.moveTo(k,h); c.lineTo(k+h,0); c.stroke(); } }); }
+  var pocheEarthT=hatchT('#6a5139','#2f2318',14), pocheGravT=hatchT('#7b766d','#4d4943',0,true), pocheConcT=hatchT('#a9aba5','#7d7f79',10);
+  function glowT(dir){ return tex(256,32,function(c,w,h){ var g=c.createLinearGradient(0,0,w,0);
+    if(dir>0){ g.addColorStop(0,'rgba(255,190,100,0)'); g.addColorStop(.55,'rgba(255,200,120,.55)'); g.addColorStop(1,'rgba(255,214,150,1)'); }
+    else { g.addColorStop(0,'rgba(255,214,150,1)'); g.addColorStop(.45,'rgba(255,200,120,.55)'); g.addColorStop(1,'rgba(255,190,100,0)'); }
+    c.fillStyle=g; c.fillRect(0,0,w,h); }); }
+  var wallGlowT=tex(32,128,function(c,w,h){ var g=c.createLinearGradient(0,0,0,h); g.addColorStop(0,'rgba(255,214,150,1)'); g.addColorStop(1,'rgba(255,190,100,.05)'); c.fillStyle=g; c.fillRect(0,0,w,h); });
+
+  var M={
+    soil:new T.MeshStandardMaterial({map:soilT,roughness:1}),
+    grass:new T.MeshStandardMaterial({map:grassT,roughness:1}),
+    earthSide:new T.MeshStandardMaterial({color:0x6b5440,roughness:1}),
+    wood:new T.MeshStandardMaterial({map:woodT,roughness:.7}),
+    conc:new T.MeshStandardMaterial({map:concT,roughness:.9}),
+    steel:new T.MeshStandardMaterial({color:0x2c2f31,roughness:.5,metalness:.6}),
+    grate:new T.MeshStandardMaterial({map:gratT,roughness:.6,metalness:.4}),
+    led:new T.MeshStandardMaterial({color:0xffe2b0,emissive:0xffc670,emissiveIntensity:.3}),
+    pEarth:new T.MeshBasicMaterial({map:pocheEarthT}),
+    pGrav:new T.MeshBasicMaterial({map:pocheGravT}),
+    pConc:new T.MeshBasicMaterial({map:pocheConcT}),
+    pSoil:new T.MeshBasicMaterial({color:0xb48c63})
+  };
+  var pocheMats=[M.pEarth,M.pGrav,M.pConc,M.pSoil];
+
+  var scene=new T.Scene();
+  function boxGeo(sx,sy,sz){ var g=new T.BoxGeometry(sx,sy,sz), uv=g.attributes.uv;
+    var d=[[sz,sy],[sz,sy],[sx,sz],[sx,sz],[sx,sy],[sx,sy]];
+    for(var fc=0;fc<6;fc++) for(var v=0;v<4;v++){ var i=fc*4+v; uv.setXY(i,uv.getX(i)*d[fc][0],uv.getY(i)*d[fc][1]); }
+    return g; }
+  function box(x0,x1,y0,y1,z0,z1,mat,cast){ var m=new T.Mesh(boxGeo(Math.abs(x1-x0),y1-y0,z1-z0),mat);
+    m.position.set((x0+x1)/2,(y0+y1)/2,(z0+z1)/2); m.castShadow=cast!==false; m.receiveShadow=true; scene.add(m); return m; }
+  function faces(side,top,poche){ return [side,side,top,side,poche,side]; }
+
+  var L=26, W=4.0, BZ=1.35, H=0.45, LAWN=6;
+  var wf=W/2+BZ, sf=wf-0.5, wb=wf+0.2, BOT=-3.2;
+  var zA=9, RL=5.4, zB=zA+RL, LAND=1.5, RW=5.5, RX=W/2+RL;
+
+  // ground
+  box(-wb-LAWN,wb+LAWN,BOT,-1.0,0,L,faces(M.earthSide,M.earthSide,M.pEarth),false);
+  [-1,1].forEach(function(s){
+    var a=s*wb,b=s*(wb+LAWN), c=s*wf,d=s*wb, zs= s<0? [[0,zA],[zA+RW,L]] : [[0,L]];
+    zs.forEach(function(q){
+      box(Math.min(a,b),Math.max(a,b),-1.0,0,q[0],q[1],faces(M.earthSide,M.grass,M.pEarth),false);
+      box(Math.min(c,d),Math.max(c,d),-1.0,-0.05,q[0],q[1],faces(M.conc,M.conc,M.pConc));
+    });
+  });
+  box(-wf,wf,-1.0,-0.6,0,L,faces(M.earthSide,M.earthSide,M.pEarth),false);
+  box(-wf,wf,-0.6,-0.525,0,L,faces(M.earthSide,M.earthSide,M.pGrav),false);
+  box(-wf,wf,-0.525,-0.45,0,L,faces(M.soil,M.soil,M.pSoil),false);
+  // ramp turned across the path: entered along its long side (RW) from the lawn, 1:12 down onto the walkway
+  box(-(wb+LAWN),-RX,-1.0,0,zA,zA+RW,faces(M.earthSide,M.grass,M.pEarth),false);
+  (function(){ var sh=new T.Shape(); sh.moveTo(-W/2,-H); sh.lineTo(-RX,0); sh.lineTo(-RX,-1.0); sh.lineTo(-W/2,-1.0); sh.lineTo(-W/2,-H);
+    var g=new T.ExtrudeGeometry(sh,{depth:RW,bevelEnabled:false});
+    var m=new T.Mesh(g,M.soil); m.position.set(0,0,zA); m.receiveShadow=true; m.castShadow=true; scene.add(m);
+    [zA-0.15,zA+RW].forEach(function(z0){ box(-RX,-wb,-1.0,0.02,z0,z0+0.15,faces(M.conc,M.conc,M.pConc)); });
+  })();
+
+  // benches
+  var glowMats=[], lights=[];
+  var TAPER=1.2;
+  function ease(t){ t=Math.max(0,Math.min(1,t)); return (1-Math.cos(Math.PI*t))/2; }
+  function frontAt(z,z0,z1,tA,tB){ // |x| of seat front; tapers back into the wall line
+    var e=1; if(tA&&z<z0+TAPER) e=Math.min(e,ease((z-z0)/TAPER)); if(tB&&z>z1-TAPER) e=Math.min(e,ease((z1-z)/TAPER));
+    return wf-(wf-sf)*e; }
+  function plan2(pts,depth,top,mat,cast){ // pts in (x,z) plan coords, extruded downward from top
+    var sh=new T.Shape(); sh.moveTo(pts[0][0],pts[0][1]); for(var i=1;i<pts.length;i++) sh.lineTo(pts[i][0],pts[i][1]);
+    var g=new T.ExtrudeGeometry(sh,{depth:depth,bevelEnabled:false,curveSegments:1});
+    var m=new T.Mesh(g,mat); m.rotation.x=Math.PI/2; m.position.y=top; m.castShadow=cast!==false; m.receiveShadow=true; scene.add(m); return m; }
+  function band(s,z0,z1,tA,tB,off0,off1){ // strip between front+off0 and front+off1 (toward wall), capped at wall face
+    var N=60, a=[], b=[];
+    for(var i=0;i<=N;i++){ var z=z0+(z1-z0)*i/N, f=frontAt(z,z0,z1,tA,tB);
+      a.push([s*Math.min(f+off0,wf),z]); b.push([s*Math.min(f+off1,wf),z]); }
+    return a.concat(b.reverse()); }
+  function glowTex(s,len,tA,tB,w,h,horiz){ return tex(w,h,function(c,W,H){
+      var g=horiz? c.createLinearGradient(0,0,W,0) : c.createLinearGradient(0,0,0,H), bright=(horiz? s>0 : true);
+      var st=[[0,'rgba(255,214,150,1)'],[.4,'rgba(255,204,128,.8)'],[1,'rgba(255,190,100,0)']];
+      if(horiz){ if(s>0) st=[[0,'rgba(255,190,100,0)'],[.55,'rgba(255,204,128,.8)'],[1,'rgba(255,214,150,1)']]; }
+      else st=[[0,'rgba(255,214,150,1)'],[1,'rgba(255,190,100,.12)']];
+      st.forEach(function(q){ g.addColorStop(q[0],q[1]); }); c.fillStyle=g; c.fillRect(0,0,W,H);
+      var tf=Math.min(.5,TAPER/len), fa=tA?.05:1, fb=tB?.05:1;
+      var m= horiz? c.createLinearGradient(0,0,0,H) : c.createLinearGradient(0,0,W,0);
+      m.addColorStop(0,'rgba(0,0,0,'+fa+')'); m.addColorStop(tA?tf:0.001,'rgba(0,0,0,1)'); m.addColorStop(tB?1-tf:0.999,'rgba(0,0,0,1)'); m.addColorStop(1,'rgba(0,0,0,'+fb+')');
+      c.globalCompositeOperation='destination-in'; c.fillStyle=m; c.fillRect(0,0,W,H); c.globalCompositeOperation='source-over';
+    }); }
+  function bench(s,z0,z1,tA,tB){
+    var len=z1-z0, N=60, seat=[];
+    for(var i=0;i<=N;i++){ var z=z0+len*i/N; seat.push([s*frontAt(z,z0,z1,tA,tB),z]); }
+    seat=seat.concat([[s*wb,z1],[s*wb,z0]]);
+    plan2(seat,0.05,0,M.wood);
+    plan2(band(s,z0,z1,tA,tB,0,0.025),0.06,-0.05,M.wood);
+    plan2(band(s,z0,z1,tA,tB,0.035,0.055),0.015,-0.05,M.led,false);
+    for(var z=z0+0.6;z<z1;z+=1.5){ var f=frontAt(z,z0,z1,tA,tB); if(f>wf-0.12) continue; var ba=s*(f+0.06), bb=s*wf; box(Math.min(ba,bb),Math.max(ba,bb),-0.09,-0.05,z-0.006,z+0.006,M.steel); }
+    var ga=s*(wf-0.24), gb=s*(wf-0.04); box(Math.min(ga,gb),Math.max(ga,gb),-0.45,-0.446,z0,z1,M.grate,false);
+    // floor glow (fades where the seat tapers into the wall line)
+    var gw=wf-(sf-1.0), gm=new T.MeshBasicMaterial({map:glowTex(s,len,tA,tB,128,512,true),transparent:true,blending:T.AdditiveBlending,depthWrite:false,opacity:0});
+    var gp=new T.Mesh(new T.PlaneGeometry(gw,len),gm); gp.rotation.x=-Math.PI/2; gp.position.set(s*(wf-gw/2),-0.443,(z0+z1)/2); scene.add(gp); glowMats.push(gm);
+    var wA= s>0? tA : tB, wB= s>0? tB : tA;
+    var wm=new T.MeshBasicMaterial({map:glowTex(1,len,wA,wB,512,64,false),transparent:true,blending:T.AdditiveBlending,depthWrite:false,opacity:0});
+    var wp=new T.Mesh(new T.PlaneGeometry(len,0.38),wm); wp.rotation.y=-s*Math.PI/2; wp.position.set(s*(wf-0.003),-0.26,(z0+z1)/2); scene.add(wp); glowMats.push(wm);
+    for(var zz=z0+1.4;zz<z1-0.4;zz+=3.0){ if(frontAt(zz,z0,z1,tA,tB)>sf+0.2) continue; var pl=new T.PointLight(0xffc77a,0,4.2,2); pl.position.set(s*(wf-0.35),-0.2,zz); scene.add(pl); lights.push(pl); }
+  }
+  bench(1,0,L,false,false); bench(-1,0,zA,false,true); bench(-1,zA+RW,L,true,false);
+
+  // mannequins
+  var POSE={
+    stand:{head:[0,1.63,.01],neck:[0,1.47,0],pelvis:[0,.97,0],shL:[-.19,1.42,0],shR:[.19,1.42,0],elL:[-.23,1.14,-.02],elR:[.23,1.14,-.02],wrL:[-.24,.88,.03],wrR:[.24,.88,.03],hipL:[-.09,.93,0],hipR:[.09,.93,0],knL:[-.1,.5,.02],knR:[.1,.5,.02],anL:[-.1,.09,0],anR:[.1,.09,0],toL:[-.11,.04,.17],toR:[.11,.04,.17]},
+    walk:{head:[0,1.62,.03],neck:[0,1.46,.01],pelvis:[0,.96,0],shL:[-.19,1.41,0],shR:[.19,1.41,0],elL:[-.22,1.14,-.09],elR:[.22,1.14,.09],wrL:[-.22,.9,-.19],wrR:[.22,.9,.2],hipL:[-.09,.92,0],hipR:[.09,.92,0],knL:[-.1,.53,.14],knR:[.1,.5,-.08],anL:[-.1,.08,.27],anR:[.1,.15,-.27],toL:[-.1,.05,.43],toR:[.1,.02,-.14]},
+    sit:{head:[0,1.22,-.19],neck:[0,1.07,-.23],pelvis:[0,.57,-.18],shL:[-.19,1.0,-.24],shR:[.19,1.0,-.24],elL:[-.22,.74,-.14],elR:[.22,.74,-.14],wrL:[-.15,.61,.12],wrR:[.15,.61,.12],hipL:[-.09,.54,-.15],hipR:[.09,.54,-.15],knL:[-.1,.54,.28],knR:[.1,.54,.28],anL:[-.1,.09,.3],anR:[.1,.09,.3],toL:[-.1,.04,.46],toR:[.1,.04,.46]},
+    lie:{head:[0,.11,0],neck:[0,.12,.17],pelvis:[0,.13,.68],shL:[-.19,.11,.24],shR:[.19,.11,.24],elL:[-.25,.07,.5],elR:[.25,.07,.5],wrL:[-.24,.06,.74],wrR:[.24,.06,.74],hipL:[-.09,.12,.72],hipR:[.09,.12,.72],knL:[-.1,.42,1.05],knR:[.12,.12,1.15],anL:[-.1,.08,1.3],anR:[.12,.08,1.58],toL:[-.1,.05,1.44],toR:[.12,.19,1.63]}
+  };
+  var UP=new T.Vector3(0,1,0);
+  function person(pose,h,col,x,y,z,rot){
+    var g=new T.Group(), k=h/1.75, P=POSE[pose], mat=new T.MeshStandardMaterial({color:col,roughness:.82});
+    function V(a){ return new T.Vector3(a[0]*k,a[1]*k,a[2]*k); }
+    function limb(a,b,ra,rb,flat){ var A=V(a),B=V(b),d=new T.Vector3().subVectors(B,A),len=d.length();
+      var geo=new T.CylinderGeometry(rb*k,ra*k,len,16); if(flat) geo.scale(1,1,flat);
+      var m=new T.Mesh(geo,mat); m.position.copy(A).addScaledVector(d,.5); m.quaternion.setFromUnitVectors(UP,d.normalize()); m.castShadow=true; m.receiveShadow=true; g.add(m); }
+    function ball(a,r,sx,sy,sz){ var m=new T.Mesh(new T.SphereGeometry(r*k,20,16),mat); m.position.copy(V(a)); m.scale.set(sx||1,sy||1,sz||1); m.castShadow=true; m.receiveShadow=true; g.add(m); }
+    ball(P.head,.105,.92,1.12,1);
+    limb(P.neck,P.head,.05,.045);
+    limb(P.pelvis,P.neck,.135,.17,.62);
+    ball(P.pelvis,.15,1.05,.8,.75);
+    ['L','R'].forEach(function(sd){
+      ball(P['sh'+sd],.068); limb(P['sh'+sd],P['el'+sd],.052,.045); ball(P['el'+sd],.045);
+      limb(P['el'+sd],P['wr'+sd],.045,.034); ball(P['wr'+sd],.042,1,1.2,1);
+      limb(P['hip'+sd],P['kn'+sd],.082,.062); ball(P['kn'+sd],.062);
+      limb(P['kn'+sd],P['an'+sd],.06,.042); limb(P['an'+sd],P['to'+sd],.045,.038);
+    });
+    g.position.set(x,y,z); g.rotation.y=rot||0; scene.add(g); return g;
+  }
+  var C1=0xeeebe5, C2=0xdcd8d0, C3=0xe6e1d8, PI=Math.PI;
+  var rampY=-0.45+0.45*(3.0/RL);
+  // pose, height, mannequin colour, origin x/y/z, facing, real-figure anchor (hips x,z / ground y), variant
+  var SPECS=[
+    ['sit',1.76,C1, sf,-0.45,10.6,-PI/2, [sf+0.2,10.6,-0.45],1],
+    ['sit',1.64,C2, sf,-0.45,12.0,-PI/2, [sf+0.2,12.0,-0.45],0],
+    ['sit',1.72,C3, sf,-0.45,19.5,-PI/2, [sf+0.2,19.5,-0.45],3],
+    ['sit',1.70,C2,-sf,-0.45,17.8, PI/2, [-sf-0.2,17.8,-0.45],2],
+    ['sit',1.62,C1,-sf,-0.45,22.8, PI/2, [-sf-0.2,22.8,-0.45],4],
+    ['walk',1.78,C3,-0.7,-0.45,13.2,0, [-0.7,13.2,-0.45],2],
+    ['walk',1.66,C1, 0.9,-0.45,16.0,PI, [0.9,16.0,-0.45],0],
+    ['stand',1.68,C2, 0.1,-0.45,20.4,PI*0.9, [0.1,20.4,-0.45],1],
+    ['stand',1.6,C1, 0.75,-0.45,20.7,PI*1.25, [0.75,20.7,-0.45],3],
+    ['walk',1.74,C2,-0.4,-0.45,23.6,PI, [-0.4,23.6,-0.45],4],
+    ['walk',1.7,C3,-5.0,rampY,zA+2.75,PI/2, [-5.0,zA+2.75,rampY],1],
+    ['lie',1.74,C1, wb+0.35,0,14.6,PI/2, [wb+1.15,14.6,0],2]
+  ];
+  var mannequins=SPECS.map(function(a){ return person(a[0],a[1],a[2],a[3],a[4],a[5],a[6]); });
+
+  // lights
+  var hemi=new T.HemisphereLight(0xe4ecf4,0x6b5a45,.62); scene.add(hemi);
+  var sun=new T.DirectionalLight(0xfff1dc,2.1); sun.position.set(-9,14,L*.5+8); sun.target.position.set(0,-0.4,L*.5);
+  sun.castShadow=true; sun.shadow.mapSize.set(2048,2048); var sc=sun.shadow.camera; sc.left=-16; sc.right=16; sc.top=16; sc.bottom=-16; sc.near=1; sc.far=60;
+  sun.shadow.bias=-0.0004; sun.shadow.normalBias=0.02; scene.add(sun); scene.add(sun.target);
+
+  var DAY_BG=new T.Color(0xdfe3e2), NIGHT_BG=new T.Color(0x0f151d);
+  scene.background=DAY_BG.clone();
+
+  // cameras
+  var camSec=new T.PerspectiveCamera(34,16/10,0.1,120);
+  camSec.position.set(0,0.35,L+8.2); camSec.lookAt(0,-0.45,L-10);
+  var camIso=new T.OrthographicCamera(-1,1,1,-1,0.1,200), az=Math.PI*0.22, isoTarget=new T.Vector3(-0.3,-0.35,15);
+  function placeIso(){ var el=0.62, r=40; camIso.position.set(isoTarget.x+r*Math.cos(el)*Math.sin(az), isoTarget.y+r*Math.sin(el), isoTarget.z+r*Math.cos(el)*Math.cos(az)); camIso.lookAt(isoTarget); }
+  placeIso();
+
+  var night=false;
+  function size(r,cam,frame,ortho){
+    var w=frame.clientWidth||600, h=Math.round(w*10/16); r.setSize(w,h,false);
+    if(ortho){ var vh=9.4, a=w/h; cam.left=-vh*a/2; cam.right=vh*a/2; cam.top=vh/2; cam.bottom=-vh/2; }
+    else cam.aspect=w/h;
+    cam.updateProjectionMatrix();
+  }
+  function renderAll(){
+    size(rSec,camSec,fSec,false); size(rIso,camIso,fIso,true);
+    scene.fog=new T.Fog(scene.background.getHex(),night?16:20,night?44:58);
+    rSec.render(scene,camSec);
+    scene.fog=null;
+    rIso.render(scene,camIso);
+  }
+  function setNight(on){
+    night=on;
+    scene.background=(on?NIGHT_BG:DAY_BG).clone();
+    hemi.intensity=on?.14:.62; hemi.color.set(on?0x41537a:0xe4ecf4); hemi.groundColor.set(on?0x1a1712:0x6b5a45);
+    sun.intensity=on?.12:2.1; sun.color.set(on?0x8fa6d6:0xfff1dc);
+    M.led.emissiveIntensity=on?7:.3;
+    glowMats.forEach(function(m){ m.opacity=on?1:0; });
+    lights.forEach(function(l){ l.intensity=on?2.8:0; });
+    pocheMats.forEach(function(m){ m.color.setScalar(on?.38:1); });
+    if(M.pSoil) M.pSoil.color.set(on?0x453626:0xb48c63);
+    rSec.toneMappingExposure=rIso.toneMappingExposure=on?1.4:1.0;
+    renderAll();
+  }
+  window.__plazaRenderNight=setNight;
+  setNight(!!window.__plazaNight);
+
+  // drag to rotate iso
+  var cv=document.getElementById('cvIso'), dragging=false, lastX=0, raf=0;
+  function queue(){ if(!raf) raf=requestAnimationFrame(function(){ raf=0; placeIso(); rIso.render(scene,camIso); }); }
+  cv.addEventListener('pointerdown',function(e){ dragging=true; lastX=e.clientX; try{cv.setPointerCapture(e.pointerId);}catch(_){} });
+  cv.addEventListener('pointermove',function(e){ if(!dragging) return; az-=(e.clientX-lastX)*0.008; lastX=e.clientX; queue(); });
+  ['pointerup','pointercancel'].forEach(function(ev){ cv.addEventListener(ev,function(){ dragging=false; }); });
+  cv.addEventListener('keydown',function(e){ if(e.key==='ArrowLeft'){az+=.1;queue();} if(e.key==='ArrowRight'){az-=.1;queue();} });
+  if(window.ResizeObserver){ var ro=new ResizeObserver(function(){ renderAll(); }); ro.observe(fSec); ro.observe(fIso); }
+  else window.addEventListener('resize',renderAll);
+
+  /* 실사형 인물: Mixamo 'Michelle' 모델을 자세별로 다시 세운다. 실패하면 마네킹 유지 */
+  function loadReal(){
+    if(!T.GLTFLoader||!T.SkeletonUtils||!window.__MICHELLE_B64) return;
+    var bin=atob(window.__MICHELLE_B64), u=new Uint8Array(bin.length);
+    for(var i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i);
+    new T.GLTFLoader().parse(u.buffer,'',function(gltf){
+      try{ buildReal(gltf); }catch(e){ console.warn('real figures skipped',e); }
+    },function(e){ console.warn('model load failed',e); });
+  }
+  function fixMat(m,map){ m=m.clone(); if(map) m.map=map; m.metalness=0; m.metalnessMap=null; m.roughness=.8; m.roughnessMap=null; m.needsUpdate=true; return m; }
+  function variants(base){
+    var out=[fixMat(base)], img=base.map&&base.map.image;
+    if(!img) return out;
+    var w=img.width,h=img.height, c=document.createElement('canvas'); c.width=w; c.height=h;
+    var cx=c.getContext('2d'); cx.drawImage(img,0,0); var src;
+    try{ src=cx.getImageData(0,0,w,h); }catch(e){ return out; }
+    ['#3c5679','#a99170','#3a3d41','#66704c'].forEach(function(hex){
+      var t=new T.Color(hex), d=new ImageData(new Uint8ClampedArray(src.data),w,h), p=d.data;
+      for(var i=0;i<p.length;i+=4){
+        var r=p[i]/255,g=p[i+1]/255,b=p[i+2]/255, mx=Math.max(r,g,b), mn=Math.min(r,g,b), sat=mx?(mx-mn)/mx:0, hue=0;
+        if(mx===mn) continue;
+        if(mx===r) hue=60*(((g-b)/(mx-mn))%6); else if(mx===g) hue=60*((b-r)/(mx-mn)+2); else hue=60*((r-g)/(mx-mn)+4);
+        if(hue<0) hue+=360;
+        if(hue>38&&hue<72&&sat>.4&&mx>.45){ var k=mx/0.92; p[i]=Math.min(255,t.r*255*k*1.15); p[i+1]=Math.min(255,t.g*255*k*1.15); p[i+2]=Math.min(255,t.b*255*k*1.15); }
+      }
+      var cc=document.createElement('canvas'); cc.width=w; cc.height=h; cc.getContext('2d').putImageData(d,0,0);
+      var tx=new T.CanvasTexture(cc); tx.flipY=false; tx.encoding=T.sRGBEncoding; tx.anisotropy=4;
+      out.push(fixMat(base,tx));
+    });
+    return out;
+  }
+  var realFigs=[];
+  function setFigures(real){
+    mannequins.forEach(function(g){ g.visible=!real||!realFigs.length; });
+    realFigs.forEach(function(g){ g.visible=real; });
+    var a=document.getElementById('btnReal'), b=document.getElementById('btnMan');
+    if(a){ a.setAttribute('aria-pressed',String(real)); b.setAttribute('aria-pressed',String(!real)); }
+    renderAll();
+  }
+  (function(){ var a=document.getElementById('btnReal'), b=document.getElementById('btnMan');
+    if(a){ a.addEventListener('click',function(){ setFigures(true); }); b.addEventListener('click',function(){ setFigures(false); }); } })();
+  function buildReal(gltf){
+    var base=null; gltf.scene.traverse(function(o){ if(o.isMesh&&!base) base=o.material; });
+    var mats=variants(base);
+    var made=[];
+    SPECS.forEach(function(sp){ made.push(makeReal(gltf.scene,sp,mats[sp[8]%mats.length])); });
+    realFigs=made; setFigures(true);
+    var fs=document.getElementById('figSwitch'); if(fs) fs.hidden=false;
+  }
+  function makeReal(proto,sp,mat){
+    var pose=sp[0], h=sp[1], rot=sp[6], anc=sp[7];
+    var ch=T.SkeletonUtils.clone(proto), wrap=new T.Group(); wrap.add(ch); scene.add(wrap);
+    ch.traverse(function(o){ if(o.isMesh){ o.material=mat; o.castShadow=true; o.receiveShadow=true; o.frustumCulled=false; } });
+    var B={}; ch.traverse(function(o){ if(o.isBone) B[o.name.replace(/^mixamorig:?/,'')]=o; });
+    var P=function(b){ return new T.Vector3().setFromMatrixPosition(b.matrixWorld); };
+    wrap.updateMatrixWorld(true);
+    if(P(B.LeftToe_End).z-P(B.LeftFoot).z<0){ ch.rotation.y=Math.PI; wrap.updateMatrixWorld(true); }
+    var Ls=Math.sign(P(B.LeftUpLeg).x-P(B.Hips).x)||1;
+    var h0=P(B.HeadTop_End).y-Math.min(P(B.LeftToe_End).y,P(B.RightToe_End).y);
+    wrap.scale.setScalar(h/h0); wrap.updateMatrixWorld(true);
+    function D(side,lat,y,fw){ return new T.Vector3(side*Ls*lat,y,fw).normalize(); }
+    function aim(bone,child,dir){
+      wrap.updateMatrixWorld(true);
+      var cur=P(child).sub(P(bone)).normalize(), r=new T.Quaternion().setFromUnitVectors(cur,dir);
+      var pq=new T.Quaternion(); bone.parent.getWorldQuaternion(pq);
+      bone.quaternion.premultiply(pq.clone().invert().multiply(r).multiply(pq));
+    }
+    var POSES={
+      stand:{UpLeg:[[.03,-1,.02],[.03,-1,.02]],Leg:[[.02,-1,-.02],[.02,-1,-.02]],Foot:[[0,-.35,1],[0,-.35,1]],Arm:[[.18,-1,0],[.18,-1,.02]],ForeArm:[[.1,-1,.14],[.1,-1,.1]]},
+      walk:{UpLeg:[[.02,-1,.38],[.02,-1,-.3]],Leg:[[0,-1,.06],[0,-1,-.7]],Foot:[[0,-.3,1],[0,-.85,.5]],Arm:[[.14,-1,-.3],[.14,-1,.3]],ForeArm:[[.1,-1,-.12],[.1,-1,.5]]},
+      sit:{UpLeg:[[.12,-.06,1],[.12,-.06,1]],Leg:[[.03,-1,.08],[.03,-1,.08]],Foot:[[0,-.3,1],[0,-.3,1]],Arm:[[.2,-1,.18],[.2,-1,.18]],ForeArm:[[-.18,-.38,1],[-.18,-.38,1]]},
+      lie:{UpLeg:[[.06,-.55,.85],[.04,-1,.04]],Leg:[[.02,-.8,-.6],[0,-1,0]],Foot:null,Arm:[[.22,-1,.04],[.22,-1,.04]],ForeArm:[[.05,-.6,.8],[.15,-1,.1]]}
+    };
+    var Q=POSES[pose];
+    [['Left',1,0],['Right',-1,1]].forEach(function(sd){
+      var n=sd[0], side=sd[1], k=sd[2], v;
+      v=Q.Arm[k]; aim(B[n+'Arm'],B[n+'ForeArm'],D(side,v[0],v[1],v[2]));
+      v=Q.ForeArm[k]; aim(B[n+'ForeArm'],B[n+'Hand'],D(side,v[0],v[1],v[2]));
+      v=Q.UpLeg[k]; aim(B[n+'UpLeg'],B[n+'Leg'],D(side,v[0],v[1],v[2]));
+      v=Q.Leg[k]; aim(B[n+'Leg'],B[n+'Foot'],D(side,v[0],v[1],v[2]));
+      if(Q.Foot){ v=Q.Foot[k]; aim(B[n+'Foot'],B[n+'ToeBase'],D(side,v[0],v[1],v[2])); }
+    });
+    if(pose==='sit'){ aim(B.Spine,B.Spine2,D(1,0,1,-.12)); }
+    if(pose==='lie'){ ch.rotation.x=-Math.PI/2; }
+    wrap.rotation.y=rot; wrap.updateMatrixWorld(true);
+    var hp=P(B.Hips);
+    wrap.position.x+=anc[0]-hp.x; wrap.position.z+=anc[1]-hp.z;
+    wrap.updateMatrixWorld(true);
+    if(pose==='lie'){ wrap.position.y+=anc[2]+0.12*h-P(B.Hips).y; }
+    else {
+      var lo=Math.min(P(B.LeftToe_End).y,P(B.RightToe_End).y,P(B.LeftFoot).y-0.07*h,P(B.RightFoot).y-0.07*h);
+      wrap.position.y+=anc[2]-lo;
+    }
+    return wrap;
+  }
+  loadReal();
+})();
+</script>
+</body>
+</html>
