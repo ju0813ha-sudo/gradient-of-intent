@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>의도의 기울기 발표</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@400;500&family=IBM+Plex+Sans+KR:wght@300;400;500;600&display=swap">
+<style>
+/* VOICE  크리틱 벽 앞의 발표. 판넬이 주인공이고 화면 장치는 조용하게.
+   IDEA   판넬 다섯 장을 핀업한 벽, 그 앞을 움직이는 카메라 하나.
+   PICTURE 판넬 원본 그대로. 확대된 부분 밖은 벽 색으로 눌러 둔다.
+   COLOUR 전체 보기만 벽 #2A2A28, 확대하면 둘레는 흰색, 판넬은 이어 붙임, 앰버는 판넬 안에만.
+   TYPE   IBM Plex Sans KR(판넬과 같은 가족), 숫자만 Plex Mono. LAYOUT 전체 화면, 아래 56px 띠에 미니맵·장면 번호. */
+:root{--wall:#2A2A28;--ink:#C9C8C2;--mute:#8A8A86;--band:56px;--ease:cubic-bezier(.65,0,.35,1)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--wall);color:var(--ink);font:15px/1.5 'IBM Plex Sans KR',system-ui,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
+/* the camera flight is the presentation itself, so it runs even with reduced motion; only the small fades below honour it */
+@media (prefers-reduced-motion:reduce){#hint,#view,#bar{transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#stage{position:fixed;inset:0;overflow:hidden;touch-action:none;outline:none}
+#cam{position:absolute;left:0;top:0;transform-origin:0 0}
+.panel{position:absolute;top:0;width:2247px;height:3179px;background:#fff;overflow:hidden;contain:layout paint}
+#cam.fly{will-change:transform}
+img[data-qr-slot]{image-rendering:pixelated}
+.mask{position:absolute;left:0;top:0;z-index:50;opacity:0;pointer-events:none}
+.tint{opacity:0}
+.mask>i{position:absolute;display:block;background:#FFFFFF}
+.mask.paper>i{background:#FFFFFF}
+#app{position:fixed;left:0;top:0;right:0;bottom:var(--band);z-index:5;background:#fff;opacity:0;pointer-events:none;clip-path:inset(50% 50% 50% 50%)}
+#app.on{pointer-events:auto}
+#app iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;background:#fff}
+#intro{position:fixed;left:0;top:0;right:0;bottom:var(--band);z-index:5;background:#000;opacity:0;pointer-events:none;transition:opacity 900ms ease-in-out}
+#intro.on{opacity:1}
+#intro video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
+#hint{z-index:7}
+#load{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);color:var(--mute);font-size:14px}
+</style>
+<div id="stage" tabindex="0" aria-label="발표 화면. 스크롤, 방향키, 스페이스로 장면을 넘깁니다">
+  <div id="cam"></div>
+</div>
+<div id="app" aria-live="polite"></div>
+<div id="intro" aria-hidden="true"><video src="assets/intro.mp4" muted loop playsinline preload="auto"></video></div>
+<p id="load">판넬을 불러오는 중</p>
+
+<style>
+#bar{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--wall);transition:background-color 700ms ease-in-out,color 700ms ease-in-out;height:var(--band);display:flex;align-items:center;gap:20px;padding:0 max(2vw,16px);font-size:14px}
+body.paper #bar{color:#55554F;background:#FFFFFF}body.paper{background:#FFFFFF}body.paper #name b,body.paper #count span{color:#111}body.paper #map .m{border-color:#CFCFCA;background:#EDEDEA}body.paper #view{border-color:#111}body.paper #bar button{color:#333;border-color:#CFCFCA}
+#map{position:relative;flex:none;width:240px;height:64px;cursor:pointer}
+#map .m{position:absolute;top:0;height:100%;border:1px solid #5E5E5A;background:#34342F}
+#map .m:hover{border-color:#9A9A95}
+#view{position:absolute;left:0;top:0;width:100px;height:100px;transform-origin:0 0;pointer-events:none;border:1.5px solid #F2F1EC;transition:transform 900ms var(--ease),border-color 700ms ease-in-out}
+#name b,#count span{transition:color 700ms ease-in-out}#map .m,#bar button{transition:border-color 700ms ease-in-out,background-color 700ms ease-in-out,color 700ms ease-in-out}
+#name{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#name b{font-weight:500;color:#F2F1EC}
+#count{font:13px 'IBM Plex Mono',monospace;color:var(--mute);font-variant-numeric:tabular-nums}
+#count span{color:#F2F1EC}
+#bar button{font:inherit;font-size:13px;color:var(--ink);background:none;border:1px solid #55554F;border-radius:4px;height:32px;padding:0 12px;cursor:pointer}
+#bar button:hover{border-color:#9A9A95}
+#bar button:focus-visible,#stage:focus-visible{outline:2px solid #F2F1EC;outline-offset:2px}
+#hint{position:fixed;left:50%;bottom:calc(var(--band) + 20px);transform:translateX(-50%);padding:8px 14px;border-radius:4px;background:rgba(20,20,18,.8);color:#E6E5DF;font-size:14px;white-space:nowrap;transition:opacity 400ms ease-out}
+#hint.gone{opacity:0;pointer-events:none}
+@media (max-width:640px){#map{width:150px;height:40px}#bar{gap:12px}#fs{display:none}#hint{white-space:normal;width:86vw;text-align:center}}
+</style>
+<div id="bar">
+  <div id="map" role="navigation" aria-label="판넬로 바로 가기"></div>
+  <div id="name"></div>
+  <div id="count"></div>
+  <button id="prev" type="button" aria-label="이전 장면">이전</button>
+  <button id="nextb" type="button" aria-label="다음 장면">다음</button>
+  <button id="fs" type="button">전체 화면</button>
+</div>
+<div id="hint">스크롤하거나 → 키를 누르면 다음 장면으로 넘어갑니다</div>
+
+<script>
+{
+const PW = 2245, PH = 3179, GAP = 0, N = 5;
+const PX = i => i * (PW + GAP);
+const WALL = [0, 0, PX(N - 1) + PW, PH];
+const NAMES = ['규칙', 'a 최소 개입', 'b 점 단위 개입', 'c 선 단위 개입', 'd 면 단위 개입'];
+const MOCK = [[76,115,2093,897],[76,1050,1383,1383],[1497,1050,672,1383],[76,2471,1383,593],[1497,2471,672,593]];
+const MOCK_T = {
+  1: ['메인샷 — 언덕처럼 보이는 지붕', '평면 데이터 — 점 · 선 · 면', '새 장치 상세 — 큰 파빌리온', '단면 — 사람과 시선', '단면 확대 — 약 1:100'],
+  2: ['새 장치 상세 — 가구타워', '평면 데이터 — 점 · 선 · 면', '메인샷 — 저녁, 타워 곁에 생긴 자리', '단면 — 사람과 시선', '단면 확대 — 약 1:100'],
+  3: ['새 장치 상세 — 깎은 길과 좌판', '평면 데이터 — 점 · 선 · 면', '메인샷 — 저녁, 길을 사이에 두고 마주 앉다', '단면 — 사람과 시선', '단면 확대 — 약 1:100']
+};
+// stops: [panel (-1 = wall), rect in panel coords, title]
+// stop 0: the opening film (two site clips joined, looping) plays over the wall while the opening is spoken
+const S = [[-1, null, '여는 영상', { video: true }], [-1, null, '판넬 다섯 장']];
+S.push([0, null, '전체'],
+  [0, [76,92,2093,460], '건축가의 의도가 강해질수록, 공간은 행동을 지시하기 시작한다'],
+  // before the first rule: the big pavilion turns once, opened from the title band
+  [0, [76,92,2093,460], '큰 파빌리온 — 한 바퀴 돌아본다', { app: 'apps/pavilion.html', qr: [76,92,2093,460], mask: [76,92,2093,460] }],
+  [0, [76,590,2093,954], '01 면 — 경사가 머무는 방식을 정한다'],
+  [0, [76,1582,672,756], '02 선 — 높이가 턱과 벽을 가른다'],
+  [0, [787,1582,672,756], '03 선 — 길이 두 점을 잇는다'],
+  [0, [1497,1582,672,756], '04 선 — 높이가 점을 드러낸다'],
+  [0, [76,2376,672,743], '05 점 — 꺼낸 가구가 자리가 된다'],
+  [0, [787,2376,1383,743], '06 관계 — 모든 요소가 자리로 이어진다']);
+// interactive pieces from the hub site: after the cell that holds each panel's QR, zoom onto the QR, then open the piece
+const APPS = {
+  1: { after: 3, qr: [1309, 2493, 128, 128], src: 'apps/vis.html',   title: '원통은 공원 어디에서 보이나 — 직접 조작' },
+  2: { after: 0, qr: [2023, 829, 128, 128],  src: 'apps/tower.html', title: '가구타워 — 칸을 눌러 가구를 꺼낸다' },
+  3: { after: 0, qr: [2023, 829, 128, 128],  src: 'apps/route.html', title: '깎은 길 — 동선과 단면을 돌려 본다' }
+};
+const qrFrame = q => [q[0] - 24, q[1] - 24, q[2] + 48, q[3] + 48];
+for (const p of [1, 2, 3]) {
+  S.push([p, null, '전체']);
+  MOCK.forEach((r, k) => {
+    S.push([p, r, MOCK_T[p][k]]);
+    const A = APPS[p];
+    if (A.after === k) {
+      // one step: the camera flies onto the QR alone on white, then the QR square opens into the live piece
+      S.push([p, qrFrame(A.qr), A.title, { app: A.src, qr: A.qr, mask: A.qr }]);
+    }
+  });
+}
+S.push([4, null, '전체'],
+  [4, [76,1050,1383,1383], '평면 데이터 — 산책 순서'],
+  [4, [76,2925,1383,150], '전개 단면'],
+  // d: the scene photos are skipped; after the unfolded section the camera goes straight to the walk
+  [4, qrFrame([2041.3, 2896.3, 128, 128]), '산책 시퀀스 — 스크롤로 걷는다', { app: 'apps/sequence.html', qr: [2041.3, 2896.3, 128, 128], mask: [2041.3, 2896.3, 128, 128] }],
+  [-1, null, '판넬 다섯 장']);
+const worldRect = s => s[0] < 0 ? WALL : s[1] ? [PX(s[0]) + s[1][0], s[1][1], s[1][2], s[1][3]] : [PX(s[0]), 0, PW, PH];
+
+const stage = document.getElementById('stage'), cam = document.getElementById('cam');
+const nameEl = document.getElementById('name'), countEl = document.getElementById('count');
+const map = document.getElementById('map'), hint = document.getElementById('hint');
+
+// screen region the focus is fitted into (above the bottom band)
+function region() {
+  const w = innerWidth, h = innerHeight - 56, pad = Math.max(20, Math.min(w, h) * 0.04);
+  return { x: pad, y: pad, w: w - 2 * pad, h: h - 2 * pad };
+}
+// view = [cx, cy, width in world units]
+function viewOf(r) {
+  const R = region(), k = Math.min(R.w / r[2], R.h / r[3]);
+  return [r[0] + r[2] / 2, r[1] + r[3] / 2, R.w / k];
+}
+function tf(v) {
+  const R = region(), k = R.w / v[2];
+  return `translate(${R.x + R.w / 2 - k * v[0]}px, ${R.y + R.h / 2 - k * v[1]}px) scale(${k})`;
+}
+function viewFromMatrix() {
+  const m = new DOMMatrixReadOnly(getComputedStyle(cam).transform), R = region(), k = m.a;
+  return [(R.x + R.w / 2 - m.e) / k, (R.y + R.h / 2 - m.f) / k, R.w / k];
+}
+// van Wijk & Nuij smooth zoom path (same model as d3.interpolateZoom), rho tuned lower for calmer pull-backs
+function zoomPath(a, b, rho = 1.2) {
+  const [ux0, uy0, w0] = a, [ux1, uy1, w1] = b, dx = ux1 - ux0, dy = uy1 - uy0, d2 = dx * dx + dy * dy;
+  const r2 = rho * rho, r4 = r2 * r2;
+  if (d2 < 1e-6) {
+    const S = Math.log(w1 / w0) / rho;
+    return { S: Math.abs(S), at: t => [ux0 + t * dx, uy0 + t * dy, w0 * Math.exp(rho * t * S)] };
+  }
+  const d1 = Math.sqrt(d2);
+  const b0 = (w1 * w1 - w0 * w0 + r4 * d2) / (2 * w0 * r2 * d1), b1 = (w1 * w1 - w0 * w0 - r4 * d2) / (2 * w1 * r2 * d1);
+  const r0 = Math.log(Math.sqrt(b0 * b0 + 1) - b0), r1 = Math.log(Math.sqrt(b1 * b1 + 1) - b1), S = (r1 - r0) / rho;
+  return { S, at: t => {
+    const s = t * S, c0 = Math.cosh(r0), u = w0 / (r2 * d1) * (c0 * Math.tanh(rho * s + r0) - Math.sinh(r0));
+    return [ux0 + u * dx, uy0 + u * dy, w0 * c0 / Math.cosh(rho * s + r0)];
+  } };
+}
+const easeInOut = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+let cur = 0, anim = null, view = null;
+
+// The mask lives inside the camera, in wall coordinates, so it travels with the panels and can fade while the camera moves.
+// mode: 'paper' = an element of a panel, surroundings filled with the panel's white; 'wall' = a whole panel, neighbours hidden in the wall colour
+const BIG = 60000;
+function makeMask(r, mode) {
+  const m = document.createElement('div'); m.className = 'mask' + (mode === 'paper' ? ' paper' : '');
+  const [x, y, w, h] = r, part = (l, t, W, H) => `<i style="left:${l}px;top:${t}px;width:${W}px;height:${H}px"></i>`;
+  // side pieces reach 2 units past the top and bottom pieces (outside the focus) so no hairline seam opens at fractional zoom
+  m.innerHTML = part(x - BIG, y - BIG, w + 2 * BIG, BIG) + part(x - BIG, y + h, w + 2 * BIG, BIG) + part(x - BIG, y - 2, BIG, h + 4) + part(x + w, y - 2, BIG, h + 4);
+  cam.appendChild(m); return m;
+}
+let masks = [];
+// colour versions of the D renders: a copy laid exactly over the black-and-white render, faded in while the camera holds still
+const colours = new Map();
+function colourEl(st) {
+  const c = st[3];
+  if (!colours.has(c.color)) {
+    // sits right on top of the black-and-white render inside the panel, under the panel's own captions
+    const bw = cam.querySelector(`img[src*="${c.over}"]`);
+    const im = new Image(); im.src = c.color; im.alt = ''; im.className = 'tint';
+    im.style.cssText = bw.style.cssText; im.style.opacity = 0; im.style.pointerEvents = 'none';
+    bw.after(im); colours.set(c.color, im);
+  }
+  return colours.get(c.color);
+}
+function fadeColours(keep, delay) {
+  for (const [src, im] of colours) {
+    const from = +getComputedStyle(im).opacity, to = im === keep ? 1 : 0;
+    if (from === to && !im.getAnimations().length) continue;
+    im.getAnimations().forEach(a => a.cancel()); im.style.opacity = from;
+    im.animate([{ opacity: from }, { opacity: to }], to ? { duration: 1600, delay, easing: 'cubic-bezier(.45,0,.55,1)', fill: 'forwards' }
+                                                     : { duration: 600, easing: 'cubic-bezier(.33,0,.2,1)', fill: 'forwards' });
+  }
+}
+// preload the colour files once the panels are in, so the first fade does not wait on the network
+function preloadColours() { S.forEach(st => st[3] && st[3].color && colourEl(st)); }
+function fadeOut(m, dur) {
+  const from = +getComputedStyle(m).opacity;
+  m.getAnimations().forEach(a => a.cancel());
+  m.style.opacity = from;
+  const a = m.animate([{ opacity: from }, { opacity: 0 }], { duration: dur, easing: 'cubic-bezier(.33,0,.2,1)', fill: 'forwards' });
+  a.onfinish = () => { m.remove(); masks = masks.filter(x => x !== m); };
+}
+const introEl = document.getElementById('intro'), introV = introEl.querySelector('video'); let introOff = 0;
+function setIntro(on) {
+  clearTimeout(introOff);
+  if (on) { introEl.classList.add('on'); const p = introV.play(); p && p.catch(() => {}); }
+  else if (introEl.classList.contains('on')) { introEl.classList.remove('on'); introOff = setTimeout(() => introV.pause(), 950); }
+}
+function chrome(i) {
+  const s = S[i];
+  nameEl.innerHTML = s[0] < 0 ? `<b>의도의 기울기</b> &nbsp;${s[2]}` : `<b>${NAMES[s[0]]}</b> &nbsp;${s[2]}`;
+  countEl.innerHTML = `<span>${String(i).padStart(2, '0')}</span> / ${S.length - 1}`;
+  const r = worldRect(s), mw = map.clientWidth / WALL[2];
+  document.getElementById('view').style.transform = `translate(${r[0] * mw}px, ${r[1] * mw}px) scale(${r[2] * mw / 100}, ${r[3] * mw / 100})`;
+  if (location.hash !== '#s' + i) history.replaceState(null, '', '#s' + i);
+  setIntro(!!(s[3] && s[3].video));
+}
+function goCore(i, instant) {
+  const s = S[i], r = worldRect(s), target = viewOf(r), mode = s[0] < 0 ? null : s[1] ? 'paper' : 'wall';
+  if (anim) { view = viewFromMatrix(); anim.cancel(); anim = null; cam.style.transform = tf(view); }
+  cur = i; chrome(i);
+  if (i > 0) hint.classList.add('gone');
+  const mr = s[3] && s[3].mask ? [PX(s[0]) + s[3].mask[0], s[3].mask[1], s[3].mask[2], s[3].mask[3]] : r;
+  const fresh = mode ? makeMask(mr, mode) : null;
+  if (instant || !view) {
+    masks.forEach(m => m.remove()); masks = fresh ? [fresh] : [];
+    if (fresh) fresh.style.opacity = 1;
+    document.body.classList.toggle('paper', !!mode);
+    view = target; cam.style.transform = tf(view);
+    const keep = s[3] && s[3].color ? colourEl(s) : null;
+    for (const [src, im] of colours) { im.getAnimations().forEach(a => a.cancel()); im.style.opacity = im === keep ? 1 : 0; }
+    return 0;
+  }
+  const keep = s[3] && s[3].color ? colourEl(s) : null;
+  const still = Math.abs(view[0] - target[0]) + Math.abs(view[1] - target[1]) + Math.abs(view[2] - target[2]) < 0.5;
+  if (still) {               // same framing: only the colour changes
+    if (fresh) fresh.remove();
+    fadeColours(keep, 0); return 0;
+  }
+  const p = zoomPath(view, target), n = 48, frames = [];
+  for (let j = 0; j < n; j++) frames.push({ transform: tf(p.at(easeInOut(j / (n - 1)))) });
+  const dur = Math.max(900, Math.min(1700, 600 + p.S * 420));
+  // the old surroundings clear over the first half of the move, the new ones thicken over the second half and settle just after arrival
+  masks.forEach(m => fadeOut(m, dur * 0.5));
+  fadeColours(keep, dur * 0.55);
+  if (fresh) { masks.push(fresh); fresh.animate([{ opacity: 0 }, { opacity: 1 }], { duration: dur * 0.65, delay: dur * 0.45, easing: 'cubic-bezier(.45,0,.55,1)', fill: 'forwards' }); }
+  setTimeout(() => { if (cur === i) document.body.classList.toggle('paper', !!mode); }, dur * 0.45);
+  cam.classList.add('fly');
+  anim = cam.animate(frames, { duration: dur, easing: 'linear', fill: 'forwards' });
+  anim.onfinish = () => { const a = anim; anim = null; view = target; cam.style.transform = tf(view); a && a.cancel(); requestAnimationFrame(() => { if (!anim) cam.classList.remove('fly'); }); };
+  return dur;
+}
+let goToken = 0;
+function go(i, instant) {
+  i = Math.max(0, Math.min(S.length - 1, i));
+  const s = S[i], tok = ++goToken, isApp = s[3] && s[3].app;
+  // the piece on this stop loads now; the one a step ahead loads once this move has settled,
+  // and pieces more than a step away are closed, so only two live pages ever run at once
+  if (isApp) frameFor(isApp);
+  setTimeout(() => {
+    if (tok !== goToken) return;
+    const near = new Set([S[i - 1], S[i], S[i + 1]].filter(t => t && t[3] && t[3].app).map(t => t[3].app));
+    for (const [src, el] of frames) if (!near.has(src) && !(appOpen && appOpen[3].app === src)) { dropFrame(el); frames.delete(src); }
+    const ahead = S[i + 1]; if (ahead && ahead[3] && ahead[3].app) frameFor(ahead[3].app);
+    // colour pictures are large; fetch only the next one instead of all of them at start
+    if (ahead && ahead[3] && ahead[3].color) colourEl(ahead);
+  }, instant ? 400 : 2600);
+  let wait = 0;
+  if (appOpen && !(isApp && appOpen[3].app === isApp)) {
+    if (instant) { appBox.getAnimations().forEach(a => a.cancel()); appBox.style.opacity = 0; appBox.classList.remove('on'); appOpen = null; }
+    else wait = closeApp();
+  }
+  cur = i; chrome(i);
+  const run = () => {
+    if (tok !== goToken) return;
+    const d = goCore(i, instant);
+    // open once the white has fully settled around the QR (masks finish at 1.1 × the flight)
+    if (isApp && !(appOpen && appOpen === s)) setTimeout(() => { if (tok === goToken) openApp(s); }, d ? d * 1.1 + 120 : 60);
+  };
+  wait ? setTimeout(run, wait) : run();
+}
+
+// the QR's drawn place can sit off its style numbers (panel markup offsets), so read where it really lands, in panel units
+function measureQRs() {
+  const k = new DOMMatrixReadOnly(getComputedStyle(cam).transform).a || 1;
+  for (const st of S) {
+    if (!(st[3] && st[3].app)) continue;
+    const pan = [...cam.querySelectorAll('.panel')].find(d => d.style.left === PX(st[0]) + 'px');
+    const im = pan && pan.querySelector('img[data-qr-slot]');
+    if (!im) continue;
+    const a = im.getBoundingClientRect(), b = pan.getBoundingClientRect();
+    const q = [(a.left - b.left) / k, (a.top - b.top) / k, a.width / k, a.height / k];
+    st[1] = qrFrame(q); st[3].qr = q; st[3].mask = q;
+  }
+}
+// ---- interactive piece: the QR square opens into the live page, and closes back into it
+const appBox = document.getElementById('app'); const frames = new Map(); let appOpen = null;
+function frameFor(src) {
+  if (!frames.has(src)) {
+    const f = document.createElement('iframe'); f.src = src; f.title = '직접 조작 화면'; f.style.visibility = 'hidden';
+    f.addEventListener('load', () => {
+      try {   // same-origin page: let the presenter's PageDown/PageUp keep working while the piece has focus
+        f.contentWindow.addEventListener('keydown', e => {
+          if (e.key === 'PageDown') { e.preventDefault(); next(); }
+          else if (e.key === 'PageUp') { e.preventDefault(); prev(); }
+          else if (e.key === 'Escape') { e.preventDefault(); next(); }
+        });
+      } catch (err) {}
+    });
+    appBox.appendChild(f); frames.set(src, f);
+  }
+  return frames.get(src);
+}
+// a closed piece must stop drawing: hidden frames skip their render loops; a dropped one gives its WebGL memory back first
+function dropFrame(el) {
+  el.style.visibility = 'hidden';
+  try {
+    el.contentWindow.document.querySelectorAll('canvas').forEach(c => {
+      const gl = c.__gl || null; const x = gl && gl.getExtension('WEBGL_lose_context'); x && x.loseContext();
+    });
+  } catch (e) {}
+  try { el.src = 'about:blank'; } catch (e) {}
+  setTimeout(() => el.remove(), 80);
+}
+function qrScreenRect(p, q) {
+  const R = region(), k = R.w / view[2];
+  const x = R.x + R.w / 2 - k * view[0] + k * (PX(p) + q[0]), y = R.y + R.h / 2 - k * view[1] + k * q[1];
+  return [x, y, k * q[2], k * q[3]];
+}
+function insetOf(r) {
+  const W = innerWidth, H = innerHeight - 56;
+  return `inset(${Math.max(0, r[1])}px ${Math.max(0, W - r[0] - r[2])}px ${Math.max(0, H - r[1] - r[3])}px ${Math.max(0, r[0])}px)`;
+}
+function openApp(st) {
+  const f = frameFor(st[3].app);
+  for (const [src, el] of frames) el.style.visibility = el === f ? 'visible' : 'hidden';
+  const r = qrScreenRect(st[0], st[3].qr);
+  appBox.getAnimations().forEach(a => a.cancel());
+  appBox.classList.add('on'); appOpen = st;
+  appBox.animate([
+    { clipPath: insetOf(r), opacity: 0 },
+    { clipPath: insetOf(r), opacity: 1, offset: 0.18 },
+    { clipPath: 'inset(0px 0px 0px 0px)', opacity: 1 }
+  ], { duration: 1100, easing: 'cubic-bezier(.65,0,.35,1)', fill: 'forwards' });
+  setTimeout(() => { try { if (appOpen === st) f.focus(); } catch (e) {} }, 1150);
+}
+function closeApp() {
+  if (!appOpen) return 0;
+  const st = appOpen; appOpen = null; appBox.classList.remove('on');
+  const r = qrScreenRect(st[0], st[3].qr);
+  appBox.getAnimations().forEach(a => a.cancel());
+  appBox.animate([
+    { clipPath: 'inset(0px 0px 0px 0px)', opacity: 1 },
+    { clipPath: insetOf(r), opacity: 1, offset: 0.82 },
+    { clipPath: insetOf(r), opacity: 0 }
+  ], { duration: 700, easing: 'cubic-bezier(.65,0,.35,1)', fill: 'forwards' });
+  const f = frames.get(st[3].app);
+  setTimeout(() => { if (f && !(appOpen && appOpen[3].app === st[3].app)) f.style.visibility = 'hidden'; }, 720);
+  stage.focus();
+  return 620;
+}
+const next = () => go(cur + 1), prev = () => go(cur - 1);
+document.getElementById('prev').addEventListener('click', () => prev());
+document.getElementById('nextb').addEventListener('click', () => next());
+
+// wheel: one step per gesture (trackpads send long inertial bursts)
+let quietTimer = 0, gesture = false, acc = 0;
+stage.addEventListener('wheel', e => {
+  e.preventDefault();
+  clearTimeout(quietTimer); quietTimer = setTimeout(() => { gesture = false; acc = 0; }, 220);
+  if (gesture) return;
+  acc += Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+  if (Math.abs(acc) > 30) { gesture = true; acc > 0 ? next() : prev(); }
+}, { passive: false });
+addEventListener('keydown', e => {
+  if (e.altKey || e.ctrlKey || e.metaKey) return;
+  const k = e.key;
+  if (['ArrowDown','ArrowRight','PageDown',' ','Enter'].includes(k)) { e.preventDefault(); next(); }
+  else if (['ArrowUp','ArrowLeft','PageUp','Backspace'].includes(k)) { e.preventDefault(); prev(); }
+  else if (k === 'Home') go(0); else if (k === 'End') go(S.length - 1);
+  else if (k === 'Escape' && !document.fullscreenElement) go(0);
+  else if (k === 'f' || k === 'F') toggleFs();
+});
+let ty0 = null;
+stage.addEventListener('touchstart', e => { ty0 = [e.touches[0].clientX, e.touches[0].clientY]; }, { passive: true });
+stage.addEventListener('touchend', e => {
+  if (!ty0) return; const t = e.changedTouches[0], dx = ty0[0] - t.clientX, dy = ty0[1] - t.clientY; ty0 = null;
+  const d = Math.abs(dy) > Math.abs(dx) ? dy : dx; if (Math.abs(d) > 40) d > 0 ? next() : prev();
+});
+function toggleFs() {
+  try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}); } catch (e) {}
+}
+document.getElementById('fs').addEventListener('click', toggleFs);
+addEventListener('resize', () => go(cur, true));
+addEventListener('hashchange', () => { const m = /^#s(\d+)$/.exec(location.hash); if (m && +m[1] !== cur) go(+m[1]); });
+
+// minimap
+map.innerHTML = Array.from({ length: N }, (_, i) =>
+  `<div class="m" data-p="${i}" title="${NAMES[i]}" style="left:${PX(i) / WALL[2] * 100}%;width:${PW / WALL[2] * 100}%"></div>`).join('') + '<div id="view"></div>';
+map.addEventListener('click', e => {
+  const p = e.target.closest('.m'); if (!p) return;
+  go(S.findIndex(s => s[0] === +p.dataset.p && !s[1]));
+});
+
+// load the five panels (the panels' own HTML, so zoomed text and lines stay sharp)
+const loadEl = document.getElementById('load');
+let done = 0;
+Promise.all(Array.from({ length: N }, (_, i) => fetch(`panels/p${i}.html`).then(r => {
+  if (!r.ok) throw new Error(r.status); return r.text();
+}).then(html => {
+  const d = document.createElement('div'); d.className = 'panel'; d.style.left = PX(i) + 'px'; d.innerHTML = html;
+  cam.appendChild(d); loadEl.textContent = `판넬을 불러오는 중 ${++done} / ${N}`;
+}))).then(() => {
+  loadEl.remove();
+  measureQRs();
+  const m = /^#s(\d+)$/.exec(location.hash);
+  go(m ? +m[1] : 0, true);
+  stage.focus();
+}).catch(err => { loadEl.textContent = '판넬 파일을 열지 못했습니다. 페이지를 새로 고쳐 주세요. (' + err.message + ')'; });
+}
+</script>
+</body>
+</html>
