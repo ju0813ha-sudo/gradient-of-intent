@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>큰 파빌리온 — GRADIENT OF INTENT</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500&family=IBM+Plex+Mono:wght@400&display=swap">
+<style>
+:root{
+  --paper:#F3F3F1; --ink:#1A1A17; --graphite:#5B5B56; --soft:#8C8C86;
+  --kr:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --mono:"IBM Plex Mono","IBM Plex Sans KR",ui-monospace,Menlo,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--paper);color:var(--ink);font:400 16px/1.6 var(--kr);word-break:keep-all;overflow:hidden}
+#view{position:absolute;inset:0;display:block;width:100%;height:100%}
+#still{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:none}
+.cap{position:absolute;left:clamp(20px,3.2vw,48px);top:clamp(18px,3vw,40px);max-width:30em;pointer-events:none}
+.cap .pre{margin:0 0 6px;color:var(--graphite);font-size:15px}
+.cap h1{margin:0;font-weight:500;font-size:clamp(26px,2.8vw,38px);line-height:1.2;letter-spacing:-.01em}
+.cap .body{margin:12px 0 0;color:var(--graphite);font-size:16px;line-height:1.6;border-top:1px solid var(--ink);padding-top:12px}
+.note{position:absolute;right:clamp(20px,3.2vw,48px);bottom:clamp(16px,2.6vw,32px);color:var(--soft);font:400 13px/1.4 var(--mono);text-align:right;pointer-events:none}
+</style>
+</head>
+<body>
+<canvas id="view" aria-label="큰 파빌리온을 한 바퀴 돌며 보는 액소노메트릭"></canvas>
+<img id="still" src="pavilion360_poster.jpg" alt="큰 파빌리온 액소노메트릭">
+<div class="cap">
+  <p class="pre">a 최소 개입에서 처음 놓이는 요소</p>
+  <h1>큰 파빌리온</h1>
+  <p class="body">잔디 지붕의 한쪽은 땅에 닿아 걸어 오를 수 있고, 반대쪽은 들려서 그늘이 된다. 지붕을 받치는 원통(Ø4.6 m)이 규칙에서 말하는 탑이다.</p>
+</div>
+<div class="note">반경 46 m 지형 · 높이 과장 없음<br>한 바퀴 12초</div>
+<script src="lib/three.min.js"></script>
+<script src="pavilion-scene.js"></script>
+<script>
+(() => {
+// model: 17_가구타워_패널동기화.3dm, layer A_면_위의_파빌리온. metres, z up, origin near the roof's centre
+const S = window.PAV, canvas = document.getElementById('view');
+// without WebGL (old graphics, hardware acceleration off) the same turn plays as 120 pre-drawn pictures, 3° apart
+function flipbook() {
+  // this copy carries the same turn as a recorded film instead of 120 pictures
+  canvas.style.display = 'none';
+  const v = document.createElement('video'); Object.assign(v, { src: 'pavilion360.mp4', muted: true, loop: true, autoplay: true, playsInline: true });
+  v.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:contain';
+  document.body.insertBefore(v, document.body.firstChild); const p = v.play(); p && p.catch(() => {});
+}
+let r;
+try { if (!window.THREE || !S) throw 0; r = new THREE.WebGLRenderer({ canvas, antialias: true }); if (!r.getContext()) throw 0; }
+catch (e) { flipbook(); return; }
+r.setPixelRatio(Math.min(2, devicePixelRatio || 1)); r.setClearColor(0xF3F3F1);
+r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
+// the sun and the model stay still while the camera turns, so the shadow map is drawn once
+r.shadowMap.autoUpdate = false; r.shadowMap.needsUpdate = true; canvas.__gl = r.getContext();
+const sc = new THREE.Scene(), Z0 = 20, INK = 0x1d1d1b;
+function mesh(d, color) {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(d.v.flat().map((x, i) => i % 3 == 2 ? x - Z0 : x), 3));
+  g.setIndex(d.f.flat()); g.computeVertexNormals();
+  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color, side: THREE.DoubleSide }));
+  m.castShadow = m.receiveShadow = true; sc.add(m); return m;
+}
+const edges = (m, th, op) => sc.add(new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry, th),
+  new THREE.LineBasicMaterial({ color: INK, transparent: op < 1, opacity: op })));
+function lines(pos, color, op) {
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  sc.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color, transparent: op < 1, opacity: op })));
+}
+mesh(S.ground, 0xD2D2CD).castShadow = false;
+{ const pos = []; for (const l of S.contours) for (let i = 0; i < l.length - 1; i++)
+    pos.push(l[i][0], l[i][1], l[i][2] - Z0 + 0.03, l[i + 1][0], l[i + 1][1], l[i + 1][2] - Z0 + 0.03);
+  lines(pos, 0x000000, 0.16); }
+// the site cut as a round model base
+{ const xy = S.rim.xy, z = S.rim.z, b = S.rim.base - Z0, pos = [], top = [];
+  for (let i = 0; i < xy.length - 1; i++) { const a = xy[i], c = xy[i + 1], za = z[i] - Z0, zc = z[i + 1] - Z0;
+    pos.push(a[0], a[1], za, a[0], a[1], b, c[0], c[1], b, a[0], a[1], za, c[0], c[1], b, c[0], c[1], zc);
+    top.push(a[0], a[1], za, c[0], c[1], zc); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
+  sc.add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: 0x8E8E8A, side: THREE.DoubleSide })));
+  lines(top, INK, 1);
+  const bot = new THREE.Mesh(new THREE.CircleGeometry(46, 180), new THREE.MeshBasicMaterial({ color: 0x6f6f6b, side: THREE.DoubleSide }));
+  bot.position.z = b; sc.add(bot); }
+const roof = mesh(S.roof, 0xEEEEEA); edges(roof, 35, 0.85);
+{ const pos = []; for (const q of S.roof_contours) pos.push(q[0], q[1], q[2] - Z0 + 0.03, q[3], q[4], q[5] - Z0 + 0.03);
+  lines(pos, 0x000000, 0.22); }
+edges(mesh(S.under_sub, 0xC9C9C3), 35, 0.5);
+edges(mesh(S.edge, 0xD9D9D3), 30, 0.85);
+// cylinder D4.6, its top following the roof slope (design note, not the model's polygon)
+{ const c = S.cyl, n = 96, pos = [], idx = [], tz = x => c.top0 + c.k * x - Z0;
+  for (let i = 0; i <= n; i++) { const a = i / n * 2 * Math.PI, x = c.r * Math.cos(a), y = c.r * Math.sin(a);
+    pos.push(c.c[0] + x, c.c[1] + y, c.bot - Z0, c.c[0] + x, c.c[1] + y, tz(x)); }
+  for (let i = 0; i < n; i++) { const a = 2 * i; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+  const ctr = pos.length / 3; pos.push(c.c[0], c.c[1], tz(0)); for (let i = 0; i < n; i++) idx.push(ctr, 2 * i + 1, 2 * i + 3);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: 0xF8F8F5, side: THREE.DoubleSide })); m.castShadow = m.receiveShadow = true; sc.add(m);
+  const ring = []; for (let i = 0; i <= n; i++) { const a = i / n * 2 * Math.PI, x = c.r * Math.cos(a); ring.push(new THREE.Vector3(c.c[0] + x, c.c[1] + c.r * Math.sin(a), tz(x) + 0.01)); }
+  sc.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(ring), new THREE.LineBasicMaterial({ color: INK }))); }
+mesh(S.people, 0x2f2f2d);
+sc.add(new THREE.HemisphereLight(0xffffff, 0x8a8a85, 0.5));
+const sun = new THREE.DirectionalLight(0xffffff, 0.8); sun.position.set(-70, -55, 80);
+sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -60, right: 60, top: 60, bottom: -60, near: 1, far: 300 });
+sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.04; sc.add(sun); sc.add(sun.target);
+// orthographic (axonometric) camera turning round the site; the model sits right of centre to clear the caption
+const VIEW = 41, EL = 28 * Math.PI / 180, D = 400, TURN = 12000;
+const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 1000); cam.up.set(0, 0, 1);
+function size() {
+  const W = innerWidth, H = innerHeight; r.setSize(W, H, false);
+  const a = W / H, k = a < 16 / 9 ? (16 / 9) / a : 1, h = VIEW * k, w = h * a;   // narrow screens: widen so the disc still fits
+  const OX = 0.10 * VIEW * 16 / 9, OY = 0.08 * h;
+  Object.assign(cam, { left: -w - OX, right: w - OX, top: h + OY, bottom: -h + OY }); cam.updateProjectionMatrix();
+}
+size(); addEventListener('resize', size);
+// the turn is the content of this page, so it runs even where the system asks for reduced motion
+const reduce = false;
+const t0 = performance.now(); let last = 0;
+function draw(now) {
+  last = now;
+  const a = (225 + (reduce ? 0 : ((now - t0) % TURN) / TURN * 360)) * Math.PI / 180;
+  cam.position.set(D * Math.cos(EL) * Math.cos(a), D * Math.cos(EL) * Math.sin(a), D * Math.sin(EL) - 1);
+  cam.lookAt(0, 0, -1); r.render(sc, cam);
+}
+// draw only while this page is actually on screen: the presentation keeps the next piece loaded but hidden
+const shown = () => { try { const h = window.frameElement; return !document.hidden && (!h || h.style.visibility !== 'hidden'); } catch (e) { return !document.hidden; } };
+function frame(now) { if (shown()) draw(now); if (!reduce) requestAnimationFrame(frame); }
+requestAnimationFrame(frame);
+// the browser may stop animation frames inside a nested or once-hidden frame; a timer keeps the turn going regardless
+if (!reduce) setInterval(() => { const now = performance.now(); if (now - last > 40 && shown()) draw(now); }, 33);
+})();
+</script>
+</body>
+</html>

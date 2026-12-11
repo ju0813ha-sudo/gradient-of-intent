@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="ko" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>a · 원통은 어디서 보이나 — GRADIENT OF INTENT</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Sans+KR:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  --paper:#F3F3F1; --plate:#E8E8E4; --ink:#1A1A17; --graphite:#5B5B56; --soft:#8C8C86; --rule:#CDCDC7;
+  --ground:#E2E1DB; --amber:#E5892B; --amber-wash:#F5DEC2;
+  --kr:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --mono:"IBM Plex Mono","IBM Plex Sans KR",ui-monospace,Menlo,monospace;
+  --cond:"IBM Plex Sans Condensed","IBM Plex Sans KR",sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 16px/1.65 var(--kr);word-break:keep-all;overflow-wrap:break-word}
+:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.page{max-width:1240px;margin:0 auto;padding:clamp(18px,3vw,36px) max(16px,env(safe-area-inset-left)) 48px max(16px,env(safe-area-inset-right))}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+
+/* head */
+.head{display:grid;grid-template-columns:auto 1fr;column-gap:clamp(14px,2.4vw,28px);align-items:end;border-bottom:1px solid var(--ink);padding-bottom:16px}
+.head .big{font:600 clamp(64px,9vw,112px)/.78 var(--cond);letter-spacing:-.02em}
+.head h1{margin:0;font-weight:500;font-size:clamp(21px,2.6vw,30px);line-height:1.3;letter-spacing:-.01em}
+.head p{margin:6px 0 0;color:var(--graphite);font-size:15px;max-width:44em}
+@media (max-width:560px){.head{grid-template-columns:1fr;row-gap:10px}.head .big{font-size:72px}}
+.stages .h .pre{}
+@media (max-width:560px){.stages .h .pre,.stages .h .same{display:none}}
+
+/* stage gauge */
+.stages{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-bottom:1px solid var(--ink)}
+.stages button{all:unset;box-sizing:border-box;cursor:pointer;min-height:64px;padding:12px 14px 12px;border-right:1px solid var(--rule);display:grid;grid-template-columns:auto 1fr;column-gap:10px;row-gap:2px;align-items:center}
+.stages button:last-child{border-right:0}
+.stages button:hover{background:var(--plate)}
+.stages .cell{grid-row:1/span 2;width:14px;height:14px;border:1.5px solid var(--ink)}
+.stages .l{font:600 22px/1 var(--cond)}
+.stages .h{grid-column:2;font-size:13px;color:var(--graphite);line-height:1.35}
+.stages button.on .cell{background:var(--amber);border-color:var(--amber)}
+.stages button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+.stages button[aria-pressed="true"] .h{color:#CFCFC9}
+.stages button[aria-pressed="true"] .cell{border-color:var(--amber)}
+@media (max-width:560px){.stages button{padding:10px 8px;grid-template-columns:1fr}.stages .cell{grid-row:auto;margin-bottom:4px}.stages .h{grid-column:1;font-size:12px}}
+
+/* plan + readout */
+.sheet{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(280px,.75fr);gap:0;border-bottom:1px solid var(--ink)}
+@media (max-width:860px){.sheet{grid-template-columns:minmax(0,1fr)}}
+.plan{position:relative;border-right:1px solid var(--ink);background:var(--plate);min-width:0}
+@media (max-width:860px){.plan{border-right:0;border-bottom:1px solid var(--ink)}}
+.plan canvas{display:block;width:100%;height:auto;cursor:crosshair;touch-action:manipulation}
+.plan .tag{position:absolute;left:12px;top:10px;font-size:13px;color:var(--graphite);background:color-mix(in srgb,var(--paper) 88%,transparent);padding:2px 8px}
+.plan .north{position:absolute;right:12px;top:10px;font:500 13px/1 var(--mono);display:flex;flex-direction:column;align-items:center;gap:2px}
+.plan .north i{display:block;width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-bottom:12px solid var(--ink)}
+.legend{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:10px 12px;font-size:13px;color:var(--graphite);border-top:1px solid var(--rule);background:var(--paper)}
+.legend .sw{display:inline-flex;align-items:center;gap:6px}
+.legend .sw b{display:inline-block;width:16px;height:12px;border:1px solid rgba(26,26,23,.25)}
+.legend .mk{display:inline-flex;align-items:center;gap:6px}
+
+.read{padding:18px 18px 20px;display:flex;flex-direction:column;gap:18px;background:var(--paper)}
+.read h2{margin:0;font-size:13px;font-weight:500;color:var(--graphite)}
+.verdict{font-size:clamp(19px,2vw,23px);font-weight:500;line-height:1.4;letter-spacing:-.01em;margin:4px 0 0}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin:0;font-size:14px}
+.kv dt{color:var(--graphite)}
+.kv dd{margin:0;text-align:right}
+.bars{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.bars li{display:grid;grid-template-columns:22px minmax(0,1fr) 62px;align-items:center;gap:8px;font-size:14px}
+.bars .k{font:600 17px/1 var(--cond)}
+.bars .t{height:12px;background:var(--plate);position:relative}
+.bars .t i{position:absolute;left:0;top:0;bottom:0;background:var(--ink)}
+.bars li.cur .t i{background:var(--amber)}
+.bars .v{text-align:right;line-height:1.2}
+.hint{font-size:13px;color:var(--graphite);margin:0}
+.btnrow{display:flex;flex-wrap:wrap;gap:8px}
+.btn{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:1.5px solid var(--ink);font:500 14px/1 var(--kr)}
+.btn:hover{background:var(--plate)}
+
+/* section */
+.sec{border-bottom:1px solid var(--ink);background:#fff}
+.sec .sh{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;padding:12px 14px;border-bottom:1px solid var(--rule);font-size:13px;color:var(--graphite)}
+.sec .sh b{color:var(--ink);font-weight:500}
+.sec svg{display:block;width:100%;height:auto}
+
+/* stats + notes */
+.rows{margin:0}
+.row{display:grid;grid-template-columns:200px minmax(0,1fr);column-gap:36px;padding:20px 0;border-bottom:1px solid var(--rule)}
+.row h3{margin:0;font-size:15px;font-weight:500}
+.row > div{max-width:680px;min-width:0}
+.row p{margin:0 0 8px}
+.row p:last-child{margin-bottom:0}
+@media (max-width:720px){.row{grid-template-columns:1fr;row-gap:8px}}
+table.st{border-collapse:collapse;width:100%;font-size:14px}
+table.st th,table.st td{padding:7px 8px;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap}
+table.st th:first-child,table.st td:first-child{text-align:left}
+table.st thead th{font-weight:500;color:var(--graphite);border-bottom:1px solid var(--ink)}
+table.st tr.cur td{background:var(--amber-wash)}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:6px 18px;margin:0;font-size:15px}
+.facts dt{color:var(--graphite)}
+.facts dd{margin:0}
+.src{font-size:13px;color:var(--graphite)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.embed .head{display:none}.embed .page{padding-top:0}
+</style>
+</head>
+<body>
+<main class="page">
+  <header class="head">
+    <span class="big" aria-hidden="true">a</span>
+    <div>
+      <h1>원통은 공원 어디에서 보이나</h1>
+      <p>큰 파빌리온의 원통이 단계마다 자랄 때, 공원 어디에서 눈높이 1.6 m로 그 원통이 보이는지 Rhino 모델의 지형으로 계산했습니다. 지도에서 선 자리를 누르면 그 자리에서 원통까지의 단면이 아래에 그려집니다.</p>
+    </div>
+  </header>
+
+  <nav class="stages" aria-label="단계 고르기">
+    <button type="button" data-k="a" aria-pressed="true"><span class="cell"></span><span class="l">a</span><span class="h"><span class="pre">지붕 위 </span><span class="num">3.5 m</span></span></button>
+    <button type="button" data-k="b" aria-pressed="false"><span class="cell"></span><span class="l">b</span><span class="h"><span class="pre">지붕 위 </span><span class="num">5.0 m</span></span></button>
+    <button type="button" data-k="c" aria-pressed="false"><span class="cell"></span><span class="l">c</span><span class="h"><span class="pre">지붕 위 </span><span class="num">8.0 m</span></span></button>
+    <button type="button" data-k="d" aria-pressed="false"><span class="cell"></span><span class="l">d</span><span class="h"><span class="pre">지붕 위 </span><span class="num">8.0 m</span><span class="same"> · c와 같음</span></span></button>
+  </nav>
+
+  <section class="sheet">
+    <div class="plan">
+      <canvas id="map" tabindex="0" aria-label="가시권 지도. 눌러서 선 자리를 옮깁니다. 방향키로 2 m, Shift와 함께 10 m씩 옮깁니다."></canvas>
+      <span class="tag">평면 · 원통이 보이는 높이</span>
+      <span class="north" aria-hidden="true"><i></i>N</span>
+      <div class="legend" id="legend" aria-label="범례"></div>
+    </div>
+    <div class="read" aria-live="polite">
+      <div>
+        <h2>이 자리에서</h2>
+        <p class="verdict" id="verdict">—</p>
+      </div>
+      <dl class="kv">
+        <dt>원통까지</dt><dd class="num" id="kDist">—</dd>
+        <dt>선 자리 표고</dt><dd class="num" id="kZ">—</dd>
+        <dt>가장 높이 가리는 곳</dt><dd id="kBlock">—</dd>
+      </dl>
+      <div>
+        <h2>단계별 보이는 높이</h2>
+        <ul class="bars" id="bars"></ul>
+      </div>
+      <div class="btnrow">
+        <button class="btn" type="button" data-go="hide">가려지는 자리 예</button>
+        <button class="btn" type="button" data-go="tree">나홀로나무 곁</button>
+        <button class="btn" type="button" data-go="roof">지붕 위</button>
+      </div>
+      <p class="hint">지도를 눌러 자리를 옮깁니다. 지도를 고른 뒤 방향키로도 움직일 수 있습니다.</p>
+    </div>
+  </section>
+
+  <section class="sec" aria-label="선 자리에서 원통까지의 단면">
+    <div class="sh"><span><b>단면</b> — 선 자리에서 원통까지</span><span id="secMeta" class="num"></span></div>
+    <svg id="sec" viewBox="0 0 1200 420" role="img" aria-label="지형 단면과 시선"></svg>
+  </section>
+
+  <section class="rows">
+    <div class="row">
+      <h3>보이는 곳의 넓이</h3>
+      <div>
+        <div style="overflow-x:auto"><table class="st" id="stats"><thead><tr><th>단계</th><th>원통 꼭대기 표고</th><th>조금이라도 보임</th><th>1 m 넘게 보임</th><th>3 m 넘게 보임</th></tr></thead><tbody></tbody></table></div>
+        <p class="src" style="margin-top:8px">걸을 수 있는 땅(지붕 위 포함, 물 제외) 가운데 원통이 보이는 자리의 비율입니다. 가려지는 곳은 대부분 남쪽과 북쪽 두 언덕의 뒤편입니다.</p>
+      </div>
+    </div>
+    <div class="row">
+      <h3>큰 파빌리온 — 모델 실측</h3>
+      <div>
+        <dl class="facts">
+          <dt>잔디 지붕</dt><dd>평면 범위 약 59 × 79 m, 9각 다각형. 서쪽은 땅에서 시작하고 동남쪽 처마 밑은 땅에서 최고 8.6 m</dd>
+          <dt>지붕판</dt><dd>가장자리 두께 0.5 m</dd>
+          <dt>원통</dt><dd>Ø4.6 m 원통(모델의 4.1 × 5.8 m 둥근 다각형을 엘리베이터와 대기 공간이 들어가게 정리), 바닥 표고 16.70 m. 윗면은 동쪽으로 올라가는 경사면이고 가장 높은 곳의 표고는 a 27.18 · b 28.68 · c·d 31.68 m</dd>
+          <dt>지붕 위 높이</dt><dd>원통 곁의 지붕면에서 재면 a 3.2–3.8 m(평균 3.5), b 약 5.0, c·d 약 8.0 m</dd><dt>코어</dt><dd>엘리베이터 1.1 × 1.4 m 한 대(1층 ↔ 지붕, 4.5 m), 타고 내리는 쪽 대기 1.9 m, 위층 문은 1.5 m 평지를 지나 잔디 경사로 [제안]</dd>
+        </dl>
+      </div>
+    </div>
+    <div class="row">
+      <h3>계산 방법</h3>
+      <div>
+        <p>Rhino 모델 <span class="num">GOI_v8_a-d_13_Fork_연속절개</span>의 a 단계 원지형과 잔디 지붕(SubD)을 두 번 세분한 뒤 2 m 격자의 높이로 바꿨습니다. 걸을 수 있는 땅의 2 m마다 눈높이 1.6 m에서 원통 중심축까지 시선을 긋고, 그 사이 지형과 지붕이 가리는 가장 높은 선 위로 원통이 얼마나 남는지 계산합니다.</p>
+        <p>나무, 사람, 가구는 시선을 가리지 않는 것으로 두었습니다. 네 단계 모두 a의 지형 위에서 원통 높이만 바꿔 비교하므로 c의 깎은 길과 d의 새 면은 들어 있지 않습니다. d의 원통은 모델에서 c와 같은 높이입니다.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script src="visdata.js"></script>
+<script>
+(function(){
+'use strict';
+try{ if(window.self!==window.top) document.documentElement.classList.add('embed') }catch(_){ document.documentElement.classList.add('embed') }
+var D=window.VISDATA;
+var NX=D.nx, NY=D.ny, S=D.step, X0=D.x0, Y0=D.y0;
+var C=D.cyl, TOPS=D.tops, KEYS=['a','b','c','d'];
+var state={k:'a', ox:D.obs.x, oy:D.obs.y};
+var EYE=1.6, CLEAR=3.6;
+
+function b64(s){var bin=atob(s),u=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u}
+async function gunzip(u){
+  var ds=new DecompressionStream('gzip');
+  var buf=await new Response(new Blob([u]).stream().pipeThrough(ds)).arrayBuffer();
+  return new Uint8Array(buf);
+}
+function toF(u8){var v=new Uint16Array(u8.buffer,u8.byteOffset,u8.byteLength/2),f=new Float32Array(v.length);for(var i=0;i<v.length;i++)f[i]=v[i]?(v[i]-1)/100+10:NaN;return f}
+
+var G,R,RU,WAT,O;
+function at(A,x,y){ // bilinear, NaN-aware
+  var fx=(x-X0)/S, fy=(y-Y0)/S;
+  var j=Math.floor(fx), i=Math.floor(fy);
+  if(j<0||i<0||j>=NX-1||i>=NY-1) return NaN;
+  var tx=fx-j, ty=fy-i, k=i*NX+j;
+  var a=A[k],b=A[k+1],c=A[k+NX],d=A[k+NX+1];
+  if(a!==a||b!==b||c!==c||d!==d){ // nearest non-NaN
+    var n=[[a,(1-tx)*(1-ty)],[b,tx*(1-ty)],[c,(1-tx)*ty],[d,tx*ty]].filter(function(p){return p[0]===p[0]});
+    if(!n.length) return NaN; var sw=0,sv=0; n.forEach(function(p){sw+=p[1]+1e-6;sv+=p[0]*(p[1]+1e-6)}); return sv/sw;
+  }
+  return (a*(1-tx)+b*tx)*(1-ty)+(c*(1-tx)+d*tx)*ty;
+}
+function standZ(x,y){var g=at(G,x,y), r=at(R,x,y); if(r===r && (g!==g || r>g)) return r; return g}
+function walkable(i,j){var k=i*NX+j; return O[k]===O[k] && !WAT[k]}
+
+// lowest visible z on cylinder axis from (x,y); also where the limiting point is
+function sight(x,y){
+  var z0=standZ(x,y); if(z0!==z0) return null;
+  var e=z0+EYE, dx=C.x-x, dy=C.y-y, L=Math.hypot(dx,dy);
+  var n=Math.max(8,Math.ceil(L/1.5)), best=-Infinity, bt=0;
+  for(var s=1;s<n;s++){
+    var t=s/n, dist=L*t, rem=L-dist; if(rem<=CLEAR||dist<0.8) continue;
+    var h=at(O_GRID,x+dx*t,y+dy*t); if(h!==h) continue;
+    var sl=(h-e)/dist; if(sl>best){best=sl;bt=t}
+  }
+  var zv=(best===-Infinity)?-1e9:e+best*L;
+  return {z0:z0,e:e,L:L,zv:zv,bt:bt};
+}
+var O_GRID;
+function visH(si,k){ if(!si) return NaN; return Math.max(0, TOPS[k]-Math.max(si.zv,C.ground)) }
+
+// ---------- map ----------
+var map=document.getElementById('map'), ctx=map.getContext('2d');
+var SC=3; // px per cell
+map.width=NX*SC; map.height=NY*SC;
+var shade, visCache={}, statCache={};
+function buildShade(){
+  var img=ctx.createImageData(NX,NY), d=img.data;
+  for(var i=0;i<NY;i++)for(var j=0;j<NX;j++){
+    var k=i*NX+j, z=O[k], r=(NY-1-i)*NX+j, p=r*4;
+    if(z!==z){d[p]=243;d[p+1]=243;d[p+2]=241;d[p+3]=255;continue}
+    if(WAT[k]){d[p]=214;d[p+1]=216;d[p+2]=214;d[p+3]=255;continue}
+    function nb(q,ok){var w=ok?O[q]:NaN; return w===w?w:z}
+    var zx=nb(k+1,j<NX-1)-nb(k-1,j>0);
+    var zy=nb(k+NX,i<NY-1)-nb(k-NX,i>0);
+    var nx=-zx/(2*S), ny=-zy/(2*S), l=(nx*-0.6+ny*0.6+1*0.55)/Math.hypot(nx,ny,1);
+    var v=Math.round(196+52*Math.max(-0.4,Math.min(1,l)));
+    d[p]=v;d[p+1]=v;d[p+2]=v-4;d[p+3]=255;
+  }
+  var c=document.createElement('canvas');c.width=NX;c.height=NY;c.getContext('2d').putImageData(img,0,0);shade=c;
+}
+var CLASSES=[[0,2,'0–2 m',0.16],[2,4,'2–4 m',0.3],[4,7,'4–7 m',0.48],[7,99,'7 m 이상',0.68]];
+function computeVis(k){
+  if(visCache[k]) return visCache[k];
+  var v=new Float32Array(NX*NY).fill(NaN);
+  if(!computeVis.si){ computeVis.si=new Array(NX*NY);
+    for(var i=0;i<NY;i++)for(var j=0;j<NX;j++){ if(!walkable(i,j)) continue; computeVis.si[i*NX+j]=sight(X0+j*S,Y0+i*S) } }
+  var tot=0,a0=0,a1=0,a3=0;
+  for(var q=0;q<v.length;q++){var si=computeVis.si[q]; if(!si) continue; var h=visH(si,k); v[q]=h; tot++; if(h>0)a0++; if(h>1)a1++; if(h>3)a3++}
+  statCache[k]={p0:a0/tot,p1:a1/tot,p3:a3/tot};
+  return visCache[k]=v;
+}
+function visLayer(k){
+  var v=computeVis(k), img=ctx.createImageData(NX,NY), d=img.data;
+  for(var i=0;i<NY;i++)for(var j=0;j<NX;j++){
+    var h=v[i*NX+j], p=((NY-1-i)*NX+j)*4; if(!(h>0)) continue;
+    for(var c=0;c<CLASSES.length;c++){ if(h>CLASSES[c][0]&&h<=CLASSES[c][1]){ d[p]=229;d[p+1]=137;d[p+2]=43;d[p+3]=Math.round(255*CLASSES[c][3]); break } }
+  }
+  var cv=document.createElement('canvas');cv.width=NX;cv.height=NY;cv.getContext('2d').putImageData(img,0,0);return cv;
+}
+var layerCache={};
+function px(x,y){return [ (x-X0)/S*SC+SC/2, (NY-1-(y-Y0)/S)*SC+SC/2 ]}
+function drawMap(){
+  var W=map.width,H=map.height, K=Math.max(1,map.width/(map.clientWidth||map.width));
+  ctx.imageSmoothingEnabled=true; ctx.clearRect(0,0,W,H);
+  ctx.drawImage(shade,0,0,W,H);
+  var L=layerCache[state.k]||(layerCache[state.k]=visLayer(state.k));
+  ctx.drawImage(L,0,0,W,H);
+  // roof outline
+  ctx.save(); ctx.fillStyle='rgba(26,26,23,.16)'; ctx.strokeStyle='#1A1A17'; ctx.lineWidth=1.2;
+  for(var i=1;i<NY-1;i++)for(var j=1;j<NX-1;j++){ var k=i*NX+j; if(R[k]!==R[k]) continue;
+    var p=px(X0+j*S,Y0+i*S); ctx.fillRect(p[0]-SC/2,p[1]-SC/2,SC,SC);
+    if(R[k+1]!==R[k+1]) ctx.fillRect(p[0]+SC/2-1,p[1]-SC/2,1.2,SC); if(R[k-1]!==R[k-1]) ctx.fillRect(p[0]-SC/2,p[1]-SC/2,1.2,SC);
+    if(R[k+NX]!==R[k+NX]) ctx.fillRect(p[0]-SC/2,p[1]-SC/2,SC,1.2); if(R[k-NX]!==R[k-NX]) ctx.fillRect(p[0]-SC/2,p[1]+SC/2-1,SC,1.2);
+  } ctx.restore();
+  // tree
+  var t=px(D.tree.x,D.tree.y); ctx.fillStyle='#1A1A17'; ctx.beginPath(); ctx.arc(t[0],t[1],5*K,0,7); ctx.fill();
+  ctx.font='500 '+Math.round(13*K)+'px "IBM Plex Sans KR",sans-serif'; ctx.lineWidth=3*K; ctx.strokeStyle='rgba(243,243,241,.9)'; ctx.strokeText('나홀로나무',t[0]+8*K,t[1]+4*K); ctx.fillText('나홀로나무',t[0]+8*K,t[1]+4*K);
+  // cylinder
+  var c=px(C.x,C.y), rr=3.0/S*SC; ctx.fillStyle='#1A1A17'; ctx.beginPath(); C.plan.forEach(function(q,i){var pp=px(C.x+q[0],C.y+q[1]); if(i)ctx.lineTo(pp[0],pp[1]); else ctx.moveTo(pp[0],pp[1])}); ctx.closePath(); ctx.fill();
+  ctx.fillStyle='#1A1A17'; ctx.lineWidth=3*K; ctx.strokeStyle='rgba(243,243,241,.9)'; ctx.strokeText('원통',c[0]+rr+5*K,c[1]-rr-2*K); ctx.fillText('원통',c[0]+rr+5*K,c[1]-rr-2*K);
+  // observer + sightline
+  var o=px(state.ox,state.oy);
+  ctx.save(); ctx.strokeStyle='#E5892B'; ctx.lineWidth=2*K; ctx.setLineDash([2*K,5*K]); ctx.lineCap='round';
+  ctx.beginPath(); ctx.moveTo(o[0],o[1]); ctx.lineTo(c[0],c[1]); ctx.stroke(); ctx.restore();
+  ctx.fillStyle='#E5892B'; ctx.beginPath(); ctx.arc(o[0],o[1],6.5*K,0,7); ctx.fill();
+  ctx.strokeStyle='#1A1A17'; ctx.lineWidth=1.5*K; ctx.stroke();
+  // scale bar 50 m
+  var sb=50/S*SC, y0=H-18*K, x0=14*K; ctx.fillStyle='#1A1A17'; ctx.fillRect(x0,y0,sb,3*K); ctx.fillRect(x0,y0-5*K,1.5*K,8*K); ctx.fillRect(x0+sb-1.5*K,y0-5*K,1.5*K,8*K);
+  ctx.font='400 '+Math.round(12*K)+'px "IBM Plex Mono",monospace'; ctx.fillText('50 m',x0+sb+6*K,y0+4*K);
+}
+function legend(){
+  var el=document.getElementById('legend'), h='<span class="sw"><b style="background:#D3D3CF"></b>가려짐</span>';
+  CLASSES.forEach(function(c){h+='<span class="sw"><b style="background:rgba(229,137,43,'+c[3]+')"></b><span class="num">'+c[2]+'</span></span>'});
+  h+='<span class="mk"><b style="width:12px;height:12px;border-radius:50%;background:#E5892B;border:1.5px solid #1A1A17;display:inline-block"></b>선 자리</span>';
+  h+='<span class="mk"><b style="width:16px;height:12px;background:rgba(26,26,23,.16);border:1.2px solid #1A1A17;display:inline-block"></b>잔디 지붕</span>';
+  el.innerHTML=h;
+}
+
+// ---------- readout ----------
+function f1(v){return (Math.round(v*10)/10).toFixed(1)}
+function readout(){
+  var si=sight(state.ox,state.oy); if(!si) return;
+  var h=visH(si,state.k);
+  var v=document.getElementById('verdict');
+  if(h<=0) v.textContent=state.k+' 단계의 원통은 이 자리에서 보이지 않습니다.';
+  else v.textContent=state.k+' 단계의 원통이 위쪽 '+f1(h)+' m만큼 보입니다.';
+  document.getElementById('kDist').textContent=Math.round(si.L)+' m';
+  document.getElementById('kZ').textContent=f1(si.z0)+' m';
+  var bx=state.ox+(C.x-state.ox)*si.bt, by=state.oy+(C.y-state.oy)*si.bt, onRoof=(at(R,bx,by)===at(R,bx,by)) && at(R,bx,by)>=at(G,bx,by)-0.05;
+  document.getElementById('kBlock').textContent= si.zv<C.ground ? '없음' : (onRoof?'잔디 지붕':'언덕')+' · '+Math.round(si.L*si.bt)+' m 앞';
+  var ul=document.getElementById('bars'), html='';
+  KEYS.forEach(function(k){var hv=visH(si,k), w=Math.min(100,hv/15*100);
+    html+='<li class="'+(k===state.k?'cur':'')+'"><span class="k">'+k+'</span><span class="t"><i style="width:'+w+'%"></i></span><span class="v num">'+(hv>0?f1(hv)+' m':'가려짐')+'</span></li>'});
+  ul.innerHTML=html;
+  drawSection(si);
+}
+
+// ---------- section ----------
+var svg=document.getElementById('sec'), NS='http://www.w3.org/2000/svg';
+function el(n,a,t){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(t!=null)e.textContent=t;return e}
+function drawSection(si){
+  while(svg.firstChild) svg.removeChild(svg.firstChild);
+  var VW=Math.max(320,Math.round(svg.getBoundingClientRect().width)||1200), VH=VW<700?Math.round(VW*0.9):440, ml=VW<700?40:56, mr=VW<700?88:170, mt=34, mb=46;
+  var ux=(C.x-state.ox)/si.L, uy=(C.y-state.oy)/si.L, Lt=si.L+18, n=Math.ceil(Lt);
+  var gs=[],rs=[],rus=[];
+  for(var s=-6;s<=n;s++){var x=state.ox+ux*s,y=state.oy+uy*s; gs.push([s,at(G,x,y)]); rs.push([s,at(R,x,y)]); rus.push([s,at(RU,x,y)])}
+  var zmin=Infinity,zmax=TOPS.d+1; gs.forEach(function(p){if(p[1]===p[1]){zmin=Math.min(zmin,p[1]);zmax=Math.max(zmax,p[1])}});
+  zmin=Math.floor(zmin-2); zmax=Math.max(zmax,si.e)+2;
+  var sx=(VW-ml-mr)/(Lt+6), sy=Math.min(sx*3,(VH-mt-mb)/(zmax-zmin)); var ex=sy/sx;
+  VH=Math.max(220,Math.round((zmax-zmin)*sy+mt+mb)); svg.setAttribute('viewBox','0 0 '+VW+' '+VH);
+  function X(s){return ml+(s+6)*sx} function Y(z){return VH-mb-(z-zmin)*sy}
+  document.getElementById('secMeta').textContent='길이 '+Math.round(si.L)+' m · 높이 ×'+f1(ex)+' 과장';
+  // grid levels
+  for(var z=Math.ceil(zmin/5)*5;z<=zmax;z+=5){ svg.appendChild(el('line',{x1:ml,x2:VW-mr,y1:Y(z),y2:Y(z),stroke:'#E3E3DF','stroke-width':1}));
+    svg.appendChild(el('text',{x:ml-8,y:Y(z)+4,'text-anchor':'end','font-family':'IBM Plex Mono, monospace','font-size':12,fill:'#8C8C86'},z)); }
+  // ground fill + line
+  var dpath='', fill='M'+X(-6)+','+(VH-mb+0.5), started=false;
+  gs.forEach(function(p){ if(p[1]!==p[1]) return; dpath+=(started?'L':'M')+X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1); fill+='L'+X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1); started=true });
+  fill+='L'+X(gs[gs.length-1][0])+','+(VH-mb+0.5)+'Z';
+  svg.appendChild(el('path',{d:fill,fill:'#E2E1DB'}));
+  // roof band (cut)
+  var seg=[]; function flush(){ if(seg.length>1){ var d='M'+seg.map(function(p){return X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)}).join('L'); for(var i=seg.length-1;i>=0;i--) d+='L'+X(seg[i][0]).toFixed(1)+','+Y(seg[i][2]).toFixed(1); svg.appendChild(el('path',{d:d+'Z',fill:'#1A1A17'})) } seg=[] }
+  rs.forEach(function(p,i){ var u=rus[i][1]; if(p[1]===p[1]&&u===u && Math.abs(p[0]-si.L)>C.halfW) seg.push([p[0],p[1],u]); else flush() }); flush();
+  svg.appendChild(el('path',{d:dpath,fill:'none',stroke:'#1A1A17','stroke-width':1.75,'stroke-linejoin':'round'}));
+  // cylinder ghosts + current
+  var cx0=X(si.L-C.halfW), cx1=X(si.L+C.halfW), gz=at(G,C.x,C.y);
+  KEYS.forEach(function(k){ if(k===state.k) return; svg.appendChild(el('rect',{x:cx0,y:Y(TOPS[k]),width:cx1-cx0,height:Y(gz)-Y(TOPS[k]),fill:'none',stroke:'#8C8C86','stroke-width':1,'stroke-dasharray':'3 3'})) });
+  var top=TOPS[state.k];
+  svg.appendChild(el('rect',{x:cx0,y:Y(top),width:cx1-cx0,height:Y(gz)-Y(top),fill:'#1A1A17'}));
+  svg.appendChild(el('text',{x:cx0-8,y:Y(top)-6,'text-anchor':'end','font-family':'IBM Plex Mono, monospace','font-size':12,fill:'#1A1A17'},state.k+' 꼭대기 '+top.toFixed(2)));
+  // person (amber silhouette)
+  var px0=X(0), pz=si.z0, hh=EYE*sy, hw=Math.max(3,0.45*sx);
+  svg.appendChild(el('circle',{cx:px0,cy:Y(pz+1.55),r:Math.max(3,0.13*sy),fill:'#E5892B'}));
+  svg.appendChild(el('rect',{x:px0-hw/2,y:Y(pz+1.4),width:hw,height:1.4*sy,fill:'#E5892B'}));
+  // sightlines
+  var h=visH(si,state.k), zv=Math.max(si.zv,gz);
+  svg.appendChild(el('line',{x1:px0,y1:Y(si.e),x2:X(si.L),y2:Y(top),stroke:'#E5892B','stroke-width':1.6,'stroke-dasharray':'1.5 5','stroke-linecap':'round'}));
+  if(si.zv>gz){
+    var bs=si.L*si.bt; var bz=si.e+(si.zv-si.e)*si.bt;
+    svg.appendChild(el('line',{x1:px0,y1:Y(si.e),x2:X(si.L),y2:Y(Math.min(si.zv,top+30)),stroke:'#E5892B','stroke-width':1.2,'stroke-dasharray':'1.5 5','stroke-linecap':'round',opacity:.8}));
+    // tangent marker
+    if(h<=0){ var m=7; svg.appendChild(el('path',{d:'M'+(X(bs)-m)+','+(Y(bz)-m)+'L'+(X(bs)+m)+','+(Y(bz)+m)+'M'+(X(bs)+m)+','+(Y(bz)-m)+'L'+(X(bs)-m)+','+(Y(bz)+m),stroke:'#E5892B','stroke-width':2})) }
+    else svg.appendChild(el('circle',{cx:X(bs),cy:Y(bz),r:4,fill:'#E5892B'}));
+  }
+  // visible bracket
+  if(h>0){ var bx=cx1+4; svg.appendChild(el('path',{d:'M'+bx+','+Y(top)+'h6V'+Y(zv)+'h-6',fill:'none',stroke:'#E5892B','stroke-width':2.2}));
+    svg.appendChild(el('text',{x:bx+12,y:(Y(top)+Y(zv))/2+18,'font-family':'IBM Plex Sans KR, sans-serif','font-size':14,'font-weight':500,fill:'#1A1A17'},(VW<700?f1(h)+' m 보임':'보이는 높이 '+f1(h)+' m'))); }
+  else svg.appendChild(el('text',{x:cx1+10,y:Y(top)+24,'font-family':'IBM Plex Sans KR, sans-serif','font-size':14,'font-weight':500,fill:'#1A1A17'},'가려짐'));
+  // labels
+  svg.appendChild(el('text',{x:px0+8,y:Y(si.e)-10,'font-family':'IBM Plex Sans KR, sans-serif','font-size':13,fill:'#1A1A17'},'눈높이 1.6 m'));
+  svg.appendChild(el('text',{x:ml,y:20,'font-family':'IBM Plex Mono, monospace','font-size':12,fill:'#8C8C86'},'표고 m'));
+  // distance bar 20 m
+  var bl=20*sx; svg.appendChild(el('rect',{x:ml,y:VH-20,width:bl,height:3,fill:'#1A1A17'}));
+  svg.appendChild(el('text',{x:ml+bl+6,y:VH-15,'font-family':'IBM Plex Mono, monospace','font-size':12,fill:'#1A1A17'},'20 m'));
+}
+
+// ---------- stats ----------
+function stats(){
+  var tb=document.querySelector('#stats tbody'), h='';
+  KEYS.forEach(function(k){ computeVis(k); var s=statCache[k];
+    h+='<tr class="'+(k===state.k?'cur':'')+'"><td><b>'+k+'</b></td><td class="num">'+TOPS[k].toFixed(2)+' m</td><td class="num">'+Math.round(s.p0*100)+' %</td><td class="num">'+Math.round(s.p1*100)+' %</td><td class="num">'+Math.round(s.p3*100)+' %</td></tr>'});
+  tb.innerHTML=h;
+}
+
+// ---------- interaction ----------
+function setStage(k){ state.k=k;
+  document.querySelectorAll('.stages button').forEach(function(b){ var i=KEYS.indexOf(b.dataset.k); b.setAttribute('aria-pressed',b.dataset.k===k); b.classList.toggle('on',i<=KEYS.indexOf(k)) });
+  drawMap(); readout(); stats(); }
+function place(x,y){ var z=standZ(x,y); if(z!==z) return; var fx=(x-X0)/S, fy=(y-Y0)/S; var k=Math.round(fy)*NX+Math.round(fx); if(WAT[k]) return; state.ox=x; state.oy=y; drawMap(); readout() }
+function evXY(e){ var r=map.getBoundingClientRect(); var cx=(e.clientX-r.left)/r.width*map.width, cy=(e.clientY-r.top)/r.height*map.height;
+  return [X0+(cx-SC/2)/SC*S, Y0+(NY-1-(cy-SC/2)/SC)*S] }
+var dragging=false;
+map.addEventListener('pointerdown',function(e){ var p=evXY(e); place(p[0],p[1]); if(e.pointerType==='mouse'){dragging=true; map.setPointerCapture(e.pointerId)} });
+map.addEventListener('pointermove',function(e){ if(!dragging) return; var p=evXY(e); place(p[0],p[1]) });
+map.addEventListener('pointerup',function(){dragging=false});
+map.addEventListener('keydown',function(e){ var st=e.shiftKey?10:2, m={ArrowLeft:[-st,0],ArrowRight:[st,0],ArrowUp:[0,st],ArrowDown:[0,-st]}[e.key]; if(!m) return; e.preventDefault(); place(state.ox+m[0],state.oy+m[1]) });
+document.querySelectorAll('.stages button').forEach(function(b){ b.addEventListener('click',function(){setStage(b.dataset.k)}) });
+var SPOTS={hide:[D.obs.x,D.obs.y], tree:[D.tree.x+8,D.tree.y-6], roof:[13352,-690]};
+document.querySelectorAll('[data-go]').forEach(function(b){ b.addEventListener('click',function(){ var s=SPOTS[b.dataset.go]; place(s[0],s[1]) }) });
+try{ var q=new URLSearchParams(location.search).get('k'); if(q&&KEYS.indexOf(q)>=0) state.k=q }catch(_){}
+
+(async function init(){
+  G=toF(await gunzip(b64(D.G))); R=toF(await gunzip(b64(D.R))); RU=toF(await gunzip(b64(D.Ru)));
+  var wb=await gunzip(b64(D.W)); WAT=new Uint8Array(NX*NY); for(var i=0;i<NX*NY;i++) WAT[i]=(wb[i>>3]>>(7-(i&7)))&1;
+  O=new Float32Array(NX*NY); for(var k=0;k<O.length;k++){ var g=G[k], r=R[k]; O[k]=(r===r&&(g!==g||r>g))?r:g }
+  O_GRID=O; buildShade(); legend(); setStage(state.k);
+  var rt; window.addEventListener('resize',function(){clearTimeout(rt);rt=setTimeout(function(){drawMap();readout()},120)});
+})();
+})();
+</script>
+</body>
+</html>
